@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.106.1
+
+- Floating windows apply each delivered drag position immediately. Resizing still groups layout updates by animation frame.
+
 ## 0.106.0
 
 - Chat Markdown media can opt into a reading-column layout. HTML, image and video frames follow the host width without enlarging small images or stretching audio controls.

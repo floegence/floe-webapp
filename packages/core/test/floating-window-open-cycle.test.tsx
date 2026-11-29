@@ -87,7 +87,12 @@ describe('FloatingWindow open cycle', () => {
     blank.dispatchEvent(down);
     expect(down.defaultPrevented).toBe(true);
     expect(document.documentElement.getAttribute('data-floe-hot-interaction')).toBe('drag');
+    const initialTransform = root.style.transform;
+    document.dispatchEvent(pointer('pointermove', 322, 96));
+    const firstTransform = root.style.transform;
+    expect(firstTransform).not.toBe(initialTransform);
     document.dispatchEvent(pointer('pointermove', 340, 115));
+    expect(root.style.transform).not.toBe(firstTransform);
     await flushAnimationFrame();
     document.dispatchEvent(pointer('pointerup', 340, 115, 0));
     expect(document.documentElement.hasAttribute('data-floe-hot-interaction')).toBe(false);

@@ -579,6 +579,10 @@ export function FloatingWindow(props: FloatingWindowProps) {
 
     lastPointerPos = { x: e.clientX, y: e.clientY };
 
+    if (mode === 'drag') {
+      applyLatestPointerRect();
+      return;
+    }
     if (rafId !== null) return;
     if (typeof requestAnimationFrame === 'undefined') {
       flushPointerMove();
