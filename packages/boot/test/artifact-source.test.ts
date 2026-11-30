@@ -69,7 +69,7 @@ it('materializes a native isolated handoff without a browser location or consume
   expect((await source.acquire({ signal: new AbortController().signal })).kind).toBe('failure');
 });
 
-const leases: Array<{ artifact: unknown; commitSpend: (signal?: AbortSignal) => Promise<void> }> =
+const leases: Array<{ artifact: unknown; commitSpend: (signal?: AbortSignal) => Promise<void>; retire?: () => Promise<void> }> =
   [];
 const privateLeases: Array<{
   artifact: unknown;
@@ -80,9 +80,10 @@ vi.mock('@floegence/flowersec-core', () => ({
   parseArtifact: (value: string | Uint8Array) => ({ value }),
   createArtifactLease: (
     artifact: unknown,
-    commitSpend: (signal?: AbortSignal) => Promise<void>
+    commitSpend: (signal?: AbortSignal) => Promise<void>,
+    retire?: () => Promise<void>
   ) => {
-    const lease = { artifact, commitSpend };
+    const lease = { artifact, commitSpend, retire };
     leases.push(lease);
     return lease;
   },
@@ -163,6 +164,27 @@ async function envelope(
 }
 
 describe('boot artifact source', () => {
+  it('binds a replacement session after Flowersec retires its unspent predecessor', async () => {
+    const mod = await import('../src/index');
+    const commitSpend = vi.fn(async () => {});
+    const source = mod.createControlplaneArtifactSource({
+      baseUrl: 'https://cp.example.com', endpointId: 'demo',
+      fetch: async () => new Response(JSON.stringify(await envelope())),
+      commitSpend, validateSpendBinding: () => 'binding',
+    });
+    const options = { signal: new AbortController().signal };
+    await source.acquire(options);
+    const first = leases.at(-1)!;
+    await first.retire?.();
+    await source.acquire(options);
+    await leases.at(-1)!.commitSpend();
+    expect(mod.synchronizeAcquisitionSourceSnapshot(source, {
+      state: 'connected', attempt: 2, currentSession: {} as never,
+    })).not.toBeNull();
+    await expect(first.commitSpend()).rejects.toMatchObject({ code: 'spend_binding_consumed' });
+    expect(commitSpend).toHaveBeenCalledOnce();
+  });
+
   it('verifies acquisition integrity and spends once without SubtleCrypto', async () => {
     const mod = await import('../src/index');
     const body = await envelope();

@@ -1,6 +1,6 @@
 {
   "name": "@floegence/floe-webapp-boot",
-  "version": "0.106.1",
+  "version": "0.107.0",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
@@ -35,7 +35,7 @@
     "clean": "rm -rf dist *.tsbuildinfo"
   },
   "dependencies": {
-    "@floegence/flowersec-core": "7.3.0",
+    "@floegence/flowersec-core": "8.3.0",
     "@noble/hashes": "2.4.0"
   },
   "devDependencies": {

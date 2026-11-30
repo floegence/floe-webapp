@@ -82,7 +82,7 @@ try {
   });
   const connection = createArtifactDirectConnectionConfig({
     source,
-    controller: { maximumAttempts: 1, connectTimeoutMs: 5_000 },
+    controller: { maximumAttempts: 1, connectTimeoutMs: 5_000, keyExchange: 'hybridRequired' },
   });
 
   const contract = { id: 'floe-release-smoke', createRpc: () => ({}) };
@@ -101,7 +101,7 @@ try {
   await protocol.connect(connection);
   if (spendCount !== 1) throw new Error(`expected one durable spend, found ${spendCount}`);
   const session = protocol.session();
-  if (session === null) throw new Error('Flowersec smoke session was not available');
+  if (session?.usesHybridKeyExchange !== true) throw new Error('Flowersec did not establish the required hybrid session');
   await session.close();
   protocol.disconnect();
   await waitForSmokePeerExit(peer);
@@ -216,8 +216,8 @@ function resolveSmokePeerDirectory() {
   if (existsSync(join(directory, 'go.work')))
     throw new Error('Flowersec smoke peer must not use go.work');
   const module = readFileSync(join(directory, 'go.mod'), 'utf8');
-  if (!/^require github\.com\/floegence\/flowersec\/flowersec-go\/v7 v7\.3\.0$/mu.test(module)) {
-    throw new Error('Flowersec smoke peer must pin flowersec-go/v7 v7.3.0');
+  if (!/^require github\.com\/floegence\/flowersec\/flowersec-go\/v8 v8\.3\.0$/mu.test(module)) {
+    throw new Error('Flowersec smoke peer must pin flowersec-go/v8 v8.3.0');
   }
   if (/^replace\s/mu.test(module) || /(?:^|\s)\.\.\//mu.test(module)) {
     throw new Error('Flowersec smoke peer must not use local dependency shortcuts');

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.107.0
+
+- Boot and Protocol now use Flowersec 8.3.0. Public browser connections can require hybrid key exchange with a matching grant and enabled peer; HTTP Direct and Desktop private-loopback remain separate profiles.
+- An unspent lease retired by the SDK no longer prevents a replacement session from connecting.
+
 ## 0.106.1
 
 - Floating windows apply each delivered drag position immediately. Resizing still groups layout updates by animation frame.

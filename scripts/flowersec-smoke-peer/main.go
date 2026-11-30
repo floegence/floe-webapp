@@ -21,8 +21,8 @@ import (
 	"syscall"
 	"time"
 
-	flowersec "github.com/floegence/flowersec/flowersec-go/v7"
-	"github.com/floegence/flowersec/flowersec-go/v7/controlplane"
+	flowersec "github.com/floegence/flowersec/flowersec-go/v8"
+	"github.com/floegence/flowersec/flowersec-go/v8/controlplane"
 )
 
 const allowedOrigin = "https://app.example.com"
@@ -51,8 +51,9 @@ func main() {
 	sessionDone := make(chan struct{})
 	var sessionOnce sync.Once
 	acceptor, err := flowersec.NewAcceptor(flowersec.AcceptorOptions{
-		AllowedOrigins:    []string{allowedOrigin},
-		MaxInboundStreams: 8,
+		EnableHybridKeyExchange: true,
+		AllowedOrigins:          []string{allowedOrigin},
+		MaxInboundStreams:       8,
 		Authorize: func(_ context.Context, request controlplane.RuntimeAuthorizationRequest) (controlplane.AuthorizationResponse, error) {
 			return controlplane.AuthorizeRuntime(request, record, "release-smoke")
 		},
@@ -90,6 +91,7 @@ func main() {
 	}
 	issued, err := controlplane.NewIssuer().IssueDirect(controlplane.DirectIssueOptions{
 		Session: controlplane.SessionOptions{
+			HybridKeyExchange: true,
 			ChannelID:         "floe-release-smoke",
 			ExpiresAt:         time.Now().Add(time.Minute),
 			MaxInboundStreams: 8,

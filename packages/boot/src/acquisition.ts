@@ -123,6 +123,11 @@ export class IsolatedOneShotAcquisition {
 }
 
 type AcquisitionLease = ArtifactLease | PrivateLoopbackArtifactLeaseV1 | HTTPDirectArtifactLeaseV1;
+type CreateLease<Artifact, Lease> = (
+  artifact: Artifact,
+  commitSpend: (signal?: AbortSignal) => Promise<void>,
+  retireCleanup: () => Promise<void>
+) => Lease;
 export type AcquisitionSource =
   | ArtifactSource
   | PrivateLoopbackArtifactSourceV1
@@ -222,7 +227,7 @@ async function materializeSourceLease<Artifact, Lease extends AcquisitionLease>(
   value: unknown,
   options: MaterializeOptions,
   parse: (input: string | Uint8Array) => Artifact,
-  createLease: (artifact: Artifact, commitSpend: (signal?: AbortSignal) => Promise<void>) => Lease
+  createLease: CreateLease<Artifact, Lease>
 ): Promise<Lease> {
   const state = acquisitionSources.get(source);
   if (state === undefined) throw new AcquisitionError('invalid_acquisition_source');
@@ -587,10 +592,10 @@ async function validateAcquisitionEnvelope<Artifact>(
 
 function materializeLease<Artifact, Lease extends AcquisitionLease>(
   validated: ValidatedAcquisition<Artifact>,
-  createLease: (artifact: Artifact, commitSpend: (signal?: AbortSignal) => Promise<void>) => Lease,
+  createLease: CreateLease<Artifact, Lease>,
   commitSpend: CommitSpend,
   registered: (pending: PendingAcquisition<Lease>) => void,
-  failed: (pending: PendingAcquisition<Lease>) => void
+  discard: (pending: PendingAcquisition<Lease>) => void
 ): Lease {
   const artifact = validated.artifact;
   const scope = validated.scope;
@@ -613,9 +618,12 @@ function materializeLease<Artifact, Lease extends AcquisitionLease>(
       await commitSpend(request, signal);
       pending.committed = true;
     } catch (error) {
-      failed(pending);
+      discard(pending);
       throw error;
     }
+  }, async () => {
+    receipt = undefined;
+    discard(pending);
   });
   pending = { lease, scope, bindingIdentity, appOrigin: binding.appOrigin, committed: false };
   registered(pending);
