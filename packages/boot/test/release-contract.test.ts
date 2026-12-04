@@ -215,7 +215,8 @@ describe('release dependency and runtime contract', () => {
     expect(makefile).toMatch(/^settings:\n\tpnpm test:settings$/mu);
     expect(rootPkg.scripts?.['test:settings']).toContain('node scripts/check-settings-heading-browser.mjs');
     expect(makefile).toMatch(/^pre-push: check\n\tpnpm audit:dependencies$/mu);
-    expect(readText('.githooks/pre-push')).toContain('make pre-push');
+    expect(readText('.githooks/pre-push')).toContain('scripts/check-main-snapshot.sh "$local_oid"');
+    expect(readText('scripts/check-main-snapshot.sh')).toContain('make pre-push');
     expect(release).not.toMatch(/playwright install|run: pnpm test/u);
     expect(release).toContain('- name: Build packages');
     expect(makefile).toMatch(
