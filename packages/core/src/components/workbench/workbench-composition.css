@@ -683,7 +683,8 @@
     cursor: grab;
     touch-action: none;
   }
-  .workbench-background-region.is-transforming {
+  .workbench-background-region.is-transforming,
+  .workbench-canvas__projected-layer .workbench-background-region {
     will-change: transform;
   }
   .workbench-background-region__label {

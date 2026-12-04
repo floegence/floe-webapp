@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.107.1
+
+- Workbench pans composite projected background regions independently, avoiding a full canvas repaint as frames, fills and hatching move.
+
 ## 0.107.0
 
 - Boot and Protocol now use Flowersec 8.3.0. Public browser connections can require hybrid key exchange with a matching grant and enabled peer; HTTP Direct and Desktop private-loopback remain separate profiles.
