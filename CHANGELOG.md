@@ -2,6 +2,7 @@
 
 ## 0.107.1
 
+- Boot and Protocol use Flowersec 8.3.1 with the updated WebSocket dependency.
 - Workbench pans composite projected background regions independently, avoiding a full canvas repaint as frames, fills and hatching move.
 - Document widgets can opt into `compact_zoom` to draw at the displayed size when the canvas is zoomed out. Their contents retain world-space dimensions and their frames follow the same projected coordinates.
 

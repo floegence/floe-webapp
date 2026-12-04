@@ -32,7 +32,7 @@ type PackageJson = {
 };
 
 describe('release dependency and runtime contract', () => {
-  const flowersecVersion = '8.3.0';
+  const flowersecVersion = '8.3.1';
   const flowersecGoModule = `github.com/floegence/flowersec/flowersec-go/v${flowersecVersion.split('.')[0]}`;
   const nodeVersion = '24.20.0';
   const goVersion = '1.27.1';
@@ -72,7 +72,7 @@ describe('release dependency and runtime contract', () => {
     expect(corePkg.version).toBe('0.107.1');
     for (const template of ['minimal', 'full']) {
       const config = readJson<{overrides: Record<string, string>; pnpm: {overrides: Record<string, string>}}>(`packages/init/templates/${template}/_package.json`);
-      expect(config.overrides.dompurify).toBe('^3.4.17');
+      expect(config.overrides.dompurify).toBe('^3.5.1');
       expect(config.overrides.katex).toBe('0.18.10');
       expect(config.overrides.rollup).toBe('4.68.1');
       expect(config.pnpm.overrides).toEqual(config.overrides);

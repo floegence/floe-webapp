@@ -84,7 +84,7 @@ Existing applications must include the following root `package.json` constraints
 before installing or updating. The CLI includes them in both templates. Monaco
 0.57.0 pins DOMPurify 3.4.15; npm does not inherit dependency overrides, so the
 application owns this explicit patched resolution. Keep this constraint until a
-Monaco release depends on DOMPurify 3.4.17 or newer. Use Solid 1.9.17 or newer
+Monaco integration uses DOMPurify 3.5.1 or newer. Use Solid 1.9.17 or newer
 for its patched Seroval dependency. Mermaid still requests an older KaTeX minor;
 the root override selects the patched, non-deprecated 0.18.10 release. Keep that
 override until Mermaid requests a patched KaTeX release itself. Run your package
@@ -92,8 +92,8 @@ manager's full audit after installation.
 
 ```json
 {
-  "overrides": { "dompurify": "^3.4.17", "katex": "0.18.10" },
-  "pnpm": { "overrides": { "dompurify": "^3.4.17", "katex": "0.18.10" } }
+  "overrides": { "dompurify": "^3.5.1", "katex": "0.18.10" },
+  "pnpm": { "overrides": { "dompurify": "^3.5.1", "katex": "0.18.10" } }
 }
 ```
 
@@ -199,7 +199,7 @@ pnpm dev:dist     # run the demo against built package outputs
 make check        # lint, typecheck, test, build, and verify distributions
 ```
 
-The development lint engine uses ESLint 10 with the existing ESLint 9 recommended rule policy. Solid lint supports that engine, and the pnpm override requires minimatch 11.0.1 or newer to address glob-parts amplification. These tools are not included in the published runtime packages.
+The development lint engine uses ESLint 10 with the ESLint 9 recommended rule policy. Solid lint supports that engine. The pnpm override selects minimatch 11.0.10 for affected development dependencies.
 
 The live workspace development server imports `packages/*` source directly for fast startup and HMR. For the Cloudflare Pages demo, build with `pnpm build:demo` and publish `apps/demo/dist` with `NODE_VERSION=24`.
 

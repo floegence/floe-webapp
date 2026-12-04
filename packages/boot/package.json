@@ -35,7 +35,7 @@
     "clean": "rm -rf dist *.tsbuildinfo"
   },
   "dependencies": {
-    "@floegence/flowersec-core": "8.3.0",
+    "@floegence/flowersec-core": "8.3.1",
     "@noble/hashes": "2.4.0"
   },
   "devDependencies": {
