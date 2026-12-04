@@ -530,17 +530,17 @@ export function WorkbenchWidget(props: WorkbenchWidgetProps) {
     });
   });
   const projectedScale = createMemo(() => surfaceMetrics()?.rect.viewportScale ?? viewportScale());
+  const scaleBehavior = createMemo(() => resolveWorkbenchProjectedSurfaceScaleBehavior(definition()));
   const projectedSharpEligible = createMemo(
     () =>
       layoutMode() === 'projected_surface' &&
-      resolveWorkbenchProjectedSurfaceScaleBehavior(definition()) === 'settle_sharp_zoom'
+      scaleBehavior() === 'settle_sharp_zoom'
   );
-  const projectedSharpActive = createMemo(
+  const useProjectedZoom = createMemo(
     () =>
       layoutMode() === 'projected_surface' &&
-      projectedSharpEligible() &&
-      sharpProjection().enabled &&
-      sharpProjection().scale > 1.001
+      ((scaleBehavior() === 'compact_zoom' && projectedScale() < 1) ||
+        (projectedSharpEligible() && sharpProjection().enabled && sharpProjection().scale > 1.001))
   );
   const projectedSurfaceStyle = createMemo<JSX.CSSProperties | undefined>(() => {
     if (layoutMode() !== 'projected_surface') {
@@ -548,7 +548,7 @@ export function WorkbenchWidget(props: WorkbenchWidgetProps) {
     }
 
     const scale = projectedScale();
-    if (projectedSharpActive()) {
+    if (useProjectedZoom()) {
       return {
         width: `${liveSize().width}px`,
         height: `${liveSize().height}px`,
@@ -595,14 +595,14 @@ export function WorkbenchWidget(props: WorkbenchWidgetProps) {
     if (layoutMode() === 'projected_surface') {
       const rect = surfaceMetrics()?.rect;
       const scale = projectedScale();
-      const sharp = projectedSharpActive();
-      const width = sharp ? (rect?.screenWidth ?? liveSize().width * scale) : liveSize().width;
-      const height = sharp ? (rect?.screenHeight ?? liveSize().height * scale) : liveSize().height;
+      const zoomed = useProjectedZoom();
+      const width = zoomed ? (rect?.screenWidth ?? liveSize().width * scale) : liveSize().width;
+      const height = zoomed ? (rect?.screenHeight ?? liveSize().height * scale) : liveSize().height;
       return {
         ...shared,
         width: `${width}px`,
         height: `${height}px`,
-        transform: sharp
+        transform: zoomed
           ? `translate(${rect?.screenX ?? 0}px, ${rect?.screenY ?? 0}px)`
           : `translate(${rect?.screenX ?? 0}px, ${rect?.screenY ?? 0}px) scale(${scale})`,
         zoom: '1',

@@ -715,24 +715,25 @@ describe('Workbench projected surfaces', () => {
     dispose();
   });
 
-  it('switches opt-in projected surfaces to delayed sharp mode without remounting the body', async () => {
+  it.each(['settle_sharp_zoom', 'compact_zoom'] as const)('preserves the body while changing projection with %s', async (behavior) => {
     vi.useFakeTimers();
 
     const host = document.createElement('div');
     document.body.appendChild(host);
 
-    const sharpWidgetDefinitions: readonly WorkbenchWidgetDefinition[] = [
+    const [scale, setScale] = createSignal(1.5);
+    const projectionDefinitions: readonly WorkbenchWidgetDefinition[] = [
       widgetDefinitions[0]!,
       {
         ...widgetDefinitions[1]!,
-        projectedSurfaceScaleBehavior: 'settle_sharp_zoom',
+        projectedSurfaceScaleBehavior: behavior,
       },
     ];
 
     const dispose = render(
       () => (
         <WorkbenchCanvas
-          widgetDefinitions={sharpWidgetDefinitions}
+          widgetDefinitions={projectionDefinitions}
           widgets={[
             {
               id: 'widget-preview',
@@ -746,7 +747,7 @@ describe('Workbench projected surfaces', () => {
               created_at_unix_ms: 2,
             },
           ]}
-          viewport={{ x: 100, y: 50, scale: 1.5 }}
+          viewport={{ x: 100, y: 50, scale: scale() }}
           canvasFrameSize={{ width: 1200, height: 800 }}
           selectedWidgetId="widget-preview"
           visualFrontOwnerId={null}
@@ -792,9 +793,23 @@ describe('Workbench projected surfaces', () => {
     vi.advanceTimersByTime(160);
     await Promise.resolve();
 
-    expect(projectedWidget?.style.transform).toBe('translate(130px, 95px)');
-    expect(projectedWidget?.style.width).toBe('600px');
-    expect(projectedWidget?.style.height).toBe('390px');
+    if (behavior === 'settle_sharp_zoom') {
+      expect(projectedWidget?.style.transform).toBe('translate(130px, 95px)');
+      expect(projectedWidget?.style.width).toBe('600px');
+      expect(projectedWidget?.style.height).toBe('390px');
+    } else {
+      expect(projectedWidget?.style.transform).toBe('translate(130px, 95px) scale(1.5)');
+      setScale(0.4);
+      await Promise.resolve();
+      expect(projectedWidget?.style.transform).toBe('translate(108px, 62px)');
+      expect(projectedWidget?.style.width).toBe('160px');
+      expect(projectedWidget?.style.height).toBe('104px');
+      expect(projectedSurface?.style.width).toBe('400px');
+      expect(projectedSurface?.style.height).toBe('260px');
+      setScale(1);
+      await Promise.resolve();
+      expect(projectedWidget?.style.transform).toBe('translate(120px, 80px) scale(1)');
+    }
     expect(bodyMounts.get('widget-preview')).toBe(1);
     expect(bodyCleanups.get('widget-preview') ?? 0).toBe(0);
 

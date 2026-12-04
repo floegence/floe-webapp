@@ -24,7 +24,7 @@ export const WORKBENCH_WIDGET_TYPES: readonly WorkbenchWidgetType[] = [
 ];
 
 export type WorkbenchWidgetRenderMode = 'canvas_scaled' | 'projected_surface';
-export type WorkbenchProjectedSurfaceScaleBehavior = 'stable_transform' | 'settle_sharp_zoom';
+export type WorkbenchProjectedSurfaceScaleBehavior = 'stable_transform' | 'settle_sharp_zoom' | 'compact_zoom';
 
 export type WorkbenchCanvasOwnerReason =
   | 'initial'

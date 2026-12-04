@@ -3,6 +3,7 @@
 ## 0.107.1
 
 - Workbench pans composite projected background regions independently, avoiding a full canvas repaint as frames, fills and hatching move.
+- Document widgets can opt into `compact_zoom` to draw at the displayed size when the canvas is zoomed out. Their contents retain world-space dimensions and their frames follow the same projected coordinates.
 
 ## 0.107.0
 
