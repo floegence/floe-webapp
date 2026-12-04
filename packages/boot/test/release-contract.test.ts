@@ -55,8 +55,8 @@ describe('release dependency and runtime contract', () => {
     expect(initPkg.engines?.node).toBe(`>=${nodeVersion}`);
     expect(ci).toContain(`node-version: ${nodeVersion}`);
     expect(release).toContain(`node-version: ${nodeVersion}`);
-    expect(ci).toContain('uses: actions/setup-go@v6');
-    expect(ci).toContain(`go-version: ${goVersion}`);
+    expect(ci).toContain('run: pnpm lint');
+    expect(ci).not.toMatch(/make check|playwright install|setup-go/u);
     expect(release).toContain('uses: actions/setup-go@v6');
     expect(release).toContain(`go-version: ${goVersion}`);
     expect(configuredNodeVersion).toBe(nodeVersion);
@@ -198,9 +198,6 @@ describe('release dependency and runtime contract', () => {
     expect(goPeer).toContain('controlplane.NewIssuer().IssueDirect');
     expect(goPeer).toContain('controlplane.EndpointConfig');
     expect(goPeer).toContain('controlplane.CAPolicy()');
-    expect(release).toContain('working-directory: scripts/flowersec-smoke-peer');
-    expect(release).toContain('GOWORK=off go test ./...');
-    expect(release).toContain('GOWORK=off go vet ./...');
   });
 
   it('validates the frozen dependency graph before running the local quality gate', () => {
@@ -217,11 +214,10 @@ describe('release dependency and runtime contract', () => {
     );
     expect(makefile).toMatch(/^settings:\n\tpnpm test:settings$/mu);
     expect(rootPkg.scripts?.['test:settings']).toContain('node scripts/check-settings-heading-browser.mjs');
-    expect(release).toContain('Verify settings ownership in Chromium');
-    expect(release).toContain('run: pnpm test:settings');
-    expect(release.match(/pnpm test:settings/gu)).toHaveLength(1);
+    expect(makefile).toMatch(/^pre-push: check\n\tpnpm audit:dependencies$/mu);
+    expect(readText('.githooks/pre-push')).toContain('make pre-push');
+    expect(release).not.toMatch(/playwright install|run: pnpm test/u);
     expect(release).toContain('- name: Build packages');
-    expect(release.indexOf('run: pnpm test:settings')).toBeGreaterThan(release.indexOf('- name: Build packages'));
     expect(makefile).toMatch(
       /^flowersec-smoke-peer:\n\tcd scripts\/flowersec-smoke-peer && GOWORK=off go test \.\/\.\.\. && GOWORK=off go vet \.\/\.\.\.$/mu
     );

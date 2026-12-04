@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+
+while read -r local_ref local_oid remote_ref remote_oid; do
+  [ "$remote_ref" = refs/heads/main ] || continue
+  if [ "$local_ref" != refs/heads/main ] || [ "$(git symbolic-ref --quiet HEAD)" != "$local_ref" ] || [ "$(git rev-parse HEAD)" != "$local_oid" ] || [ -n "$(git status --porcelain)" ]; then
+    echo 'Push the complete main branch from its clean worktree.' >&2
+    exit 1
+  fi
+  if command -v floegence-test >/dev/null 2>&1; then
+    floegence-test make pre-push </dev/null
+  else
+    make pre-push </dev/null
+  fi
+  [ "$(git rev-parse HEAD)" = "$local_oid" ] && [ -z "$(git status --porcelain)" ] || exit 1
+done

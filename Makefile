@@ -9,6 +9,29 @@ async-layout:
 	node scripts/check-async-layout-browser.mjs
 	node scripts/check-status-indicator-browser.mjs
 
+.PHONY: pre-push
+pre-push: check
+	pnpm audit:dependencies
+	pnpm test:workbench-composition
+	node scripts/check-image-annotation-browser.mjs
+	pnpm test:input-focus
+	node scripts/check-content-sizing-browser.mjs
+	node scripts/check-chart-axis-browser.mjs
+	node scripts/check-html-search-browser.mjs
+	pnpm test:event-stream-media
+	node scripts/check-directory-create-browser.mjs
+	node scripts/check-bar-customization-browser.mjs
+	pnpm test:mobile-navigation
+	pnpm test:file-menu
+	node scripts/check-pptx-browser.mjs
+	node scripts/check-graph-browser.mjs
+	pnpm test:progress-shimmer
+	node scripts/check-porcelain-visibility-browser.mjs
+	node scripts/check-floating-panel-browser.mjs
+	node scripts/check-floating-panel-lifecycle.mjs
+	pnpm test:diagrams
+	pnpm test:code-highlight
+
 install:
 	pnpm install --frozen-lockfile
 
