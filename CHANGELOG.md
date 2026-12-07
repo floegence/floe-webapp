@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.107.2
+
+- Streaming Markdown keeps unfinished link destinations behind their labels inside lists and block quotes, including nested items.
+
 ## 0.107.1
 
 - Boot and Protocol use Flowersec 8.3.1 with the updated WebSocket dependency.

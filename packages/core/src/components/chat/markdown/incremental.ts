@@ -231,9 +231,18 @@ export function createIncrementalMarkdownParser(markdown: Marked<string, string>
 
   function presentTail(token: Token | undefined) {
     if (!options?.liveLinkLabels() || !token) return;
+    while (token.type === 'list' || token.type === 'blockquote') {
+      if (token.raw.endsWith('\n')) return;
+      const children: Token[] | undefined = token.type === 'list'
+        ? (token as Tokens.List).items.at(-1)?.tokens
+        : (token as Tokens.Blockquote).tokens;
+      token = children?.at(-1);
+      if (!token) return;
+    }
     let raw: string; let tokens: Token[];
-    if (token.type === 'paragraph' && !token.raw.endsWith('\n')) {
-      const paragraph = token as Tokens.Paragraph;
+    if ((token.type === 'paragraph' || token.type === 'text') && !token.raw.endsWith('\n')) {
+      const paragraph = token as Tokens.Paragraph | Tokens.Text;
+      if (!paragraph.tokens) return;
       raw = paragraph.text; tokens = paragraph.tokens;
     } else if (token.type === 'table') {
       const cells = (token as Tokens.Table).rows.at(-1);

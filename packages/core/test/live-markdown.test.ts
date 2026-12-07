@@ -2,6 +2,29 @@ import { describe, expect, it } from 'vitest';
 import { createIncrementalMarkdownParser, createMarkdownParser } from '../src/markdown';
 
 describe('live Markdown', () => {
+  it.each(['- Read ', '1. Read ', '> Read ', '> - Read ', '- Outer\n  - Read '])('keeps unfinished destinations out of the active container in %j', prefix => {
+    const markdown = createMarkdownParser();
+    const parser = createIncrementalMarkdownParser(markdown, { liveLinkLabels: () => true });
+    parser.reset(prefix + '[**guide**](');
+    const destination = '/synthetic/' + 'long-directory/'.repeat(20);
+    for (const chunk of destination.match(/.{1,9}/g)!) {
+      parser.appendWithTableTail(chunk);
+      const html = markdown.parser(parser.snapshot());
+      expect(html).toContain('<strong>guide</strong>');
+      expect(html).not.toMatch(/synthetic|href=|\]\(/);
+    }
+    const unfinished = prefix + '[**guide**](' + destination;
+    parser.finish();
+    expect(markdown.parser(parser.snapshot())).toBe(markdown.parse(unfinished));
+    parser.reset(unfinished);
+    parser.appendWithTableTail(')');
+    expect(markdown.parser(parser.snapshot())).toBe(markdown.parse(unfinished + ')'));
+    for (const literal of ['`[guide](path`', '\\[guide](path', '![guide](path', '\n\n```\n[guide](path']) {
+      parser.reset(prefix + literal);
+      expect(markdown.parser(parser.snapshot())).toBe(markdown.parse(prefix + literal));
+    }
+  });
+
   it('renders a verified pending destination as its formatted label only', () => {
     let streaming = true;
     const markdown = createMarkdownParser();
