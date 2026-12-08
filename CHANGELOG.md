@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.107.3
+
+- Notifications wrap long file paths within the available width and preserve line breaks and selectable text. Very long details scroll independently of the dismiss button.
+
 ## 0.107.2
 
 - Streaming Markdown keeps unfinished link destinations behind their labels inside lists and block quotes, including nested items.

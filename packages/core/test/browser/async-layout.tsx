@@ -5,9 +5,11 @@ import { StableText } from '../../src/components/ui/StableText';
 import { StatusRegion } from '../../src/components/ui/StatusRegion';
 import { Refresh } from '../../src/components/icons';
 import { MarkdownMedia } from '../../src/components/chat/blocks/MarkdownMedia';
+import { NotificationProvider, NotificationContainer, useNotification } from '../../src/context/NotificationContext';
 import '../../src/styles/globals.css';
 
 function Fixture() {
+  const notifications = useNotification();
   const [loading, setLoading] = createSignal(false);
   const labels = { image: 'Image', video: 'Video', audio: 'Audio', html: 'HTML', loading: 'Loading', unavailable: 'Unavailable', retry: 'Retry', expand: 'Expand', collapse: 'Collapse', open: 'Open', close: 'Close' };
   const resolveMedia = async () => {
@@ -16,6 +18,11 @@ function Fixture() {
   };
   return <main class="p-4" style={{ width: 'min(100%, 600px)' }}>
     <button onClick={() => setLoading(!loading())}>Toggle pending</button>
+    <button onClick={() => notifications.show({
+      type: 'error', title: 'File not found', duration: 0,
+      message: `Cannot open file\n/workspace/${'nested/'.repeat(90)}${'x'.repeat(180)}.tsx`,
+    })}>Show file error</button>
+    <NotificationContainer />
     <div data-actions class="flex flex-wrap justify-end gap-2">
       <Button data-case="plain" loading={loading()}>Save</Button>
       <Button data-case="manual" loading={loading()}><Refresh class="h-3.5 w-3.5" />Refresh</Button>
@@ -46,4 +53,4 @@ function Fixture() {
     </section>
   </main>;
 }
-render(Fixture, document.getElementById('root')!);
+render(() => <NotificationProvider><Fixture /></NotificationProvider>, document.getElementById('root')!);

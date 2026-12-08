@@ -80,6 +80,21 @@ try {
     assert.deepEqual(await geometry(page), ready, 'Media errors preserve the viewport');
     await page.getByRole('button', { name: 'Retry', exact: true }).click();
     assert.deepEqual(await geometry(page), ready, 'Media retry preserves the viewport');
+    await page.getByRole('button', { name: 'Show file error' }).click();
+    const alert = page.getByRole('alert').filter({ hasText: 'File not found' });
+    await alert.evaluate(node => Promise.all(node.getAnimations().map(animation => animation.finished)));
+    const detail = alert.getByText('Cannot open file', { exact: false });
+    const bounds = await detail.evaluate(node => {
+      const card = node.closest('[role="alert"]').getBoundingClientRect();
+      return { content: node.scrollWidth, available: node.clientWidth, height: node.clientHeight,
+        scrollHeight: node.scrollHeight, left: card.left, right: card.right };
+    });
+    assert.ok(bounds.content <= bounds.available + 1, `File error exceeds its text column at ${width}px: ${JSON.stringify(bounds)}`);
+    assert.ok(bounds.left >= 15 && bounds.right <= width - 15, 'Toast keeps both viewport gutters');
+    assert.ok(bounds.scrollHeight > bounds.height, 'Extra-long diagnostics remain vertically scrollable');
+    assert.equal(await detail.textContent(), `Cannot open file\n/workspace/${'nested/'.repeat(90)}${'x'.repeat(180)}.tsx`);
+    await alert.getByRole('button', { name: 'Dismiss' }).click();
+    assert.equal(await alert.count(), 0);
     assert.deepEqual(errors, []);
     await page.close();
   }

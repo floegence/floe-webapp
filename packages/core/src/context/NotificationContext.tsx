@@ -108,7 +108,7 @@ export function NotificationContainer() {
   const { notifications, dismiss } = useNotification();
 
   return (
-    <div class="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 max-w-sm">
+    <div class="fixed bottom-4 right-4 z-[100] flex max-w-[min(24rem,calc(100%_-_2rem))] flex-col gap-2">
       <For each={notifications()}>
         {(notification) => (
           <NotificationToast notification={notification} onDismiss={() => dismiss(notification.id)} />
@@ -174,9 +174,9 @@ function NotificationToast(props: NotificationToastProps) {
       <div class="flex items-start gap-3">
         <span class="flex-shrink-0 mt-0.5">{typeIcons[props.notification.type]()}</span>
         <div class="flex-1 min-w-0">
-          <p class="font-medium text-sm">{props.notification.title}</p>
+          <p class="wrap-anywhere select-text font-medium text-sm">{props.notification.title}</p>
           <Show when={props.notification.message}>
-            <p class="mt-1 text-[length:var(--floe-type-body)] leading-[var(--floe-line-body)] text-muted-foreground">{props.notification.message}</p>
+            <p class="mt-1 max-h-[min(10lh,35dvh)] overflow-y-auto overscroll-contain whitespace-pre-wrap wrap-anywhere select-text text-[length:var(--floe-type-body)] leading-[var(--floe-line-body)] text-muted-foreground">{props.notification.message}</p>
           </Show>
           <Show when={props.notification.action}>
             <button
