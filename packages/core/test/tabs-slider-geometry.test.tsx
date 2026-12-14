@@ -146,7 +146,7 @@ describe('Tabs slider geometry', () => {
     expect(tabs[2].getAttribute('aria-selected')).toBe('true');
   });
 
-  it('keeps slider alignment in local layout coordinates inside scaled ancestors', async () => {
+  it.each(['slider', 'pill'] as const)('keeps %s alignment in local layout coordinates inside scaled ancestors', async mode => {
     const host = document.createElement('div');
     document.body.appendChild(host);
 
@@ -158,7 +158,7 @@ describe('Tabs slider geometry', () => {
             { id: 'tab2', label: 'Tab 2' },
           ]}
           activeId="tab1"
-          features={{ indicator: { mode: 'slider' } }}
+          features={{ indicator: { mode } }}
           slotClassNames={{ indicator: 'test-slider-indicator' }}
         />
       ),
@@ -193,6 +193,8 @@ describe('Tabs slider geometry', () => {
 
     const indicator = host.querySelector('.test-slider-indicator') as HTMLDivElement | null;
     expect(indicator).toBeTruthy();
+    expect(indicator?.dataset.floeTabIndicator).toBe(mode);
+    expect(indicator?.getAttribute('aria-hidden')).toBe('true');
     expect(indicator?.style.transform).toContain('translate3d(40px');
     expect(indicator?.style.width).toBe('60px');
   });

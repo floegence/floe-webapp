@@ -32,7 +32,7 @@ export interface TabItem {
   disabled?: boolean;
 }
 
-export type TabsIndicatorMode = 'activeBorder' | 'slider' | 'none';
+export type TabsIndicatorMode = 'activeBorder' | 'slider' | 'pill' | 'none';
 export type TabsIndicatorColorToken = 'primary' | 'border' | 'muted-foreground';
 
 export interface TabsFeatures {
@@ -121,6 +121,7 @@ export interface TabsProps extends Omit<
 type TabsSliderGeometry = {
   x: number;
   width: number;
+  height: number;
   visible: boolean;
 };
 
@@ -132,6 +133,7 @@ type TabsSliderMeasurementContext = {
 const HIDDEN_TABS_SLIDER_GEOMETRY: TabsSliderGeometry = {
   x: 0,
   width: 0,
+  height: 0,
   visible: false,
 };
 
@@ -252,6 +254,7 @@ function resolveTabsSliderGeometry(context: TabsSliderMeasurementContext): TabsS
     return {
       x: tab.offsetLeft,
       width: localOffsetWidth,
+      height: tab.offsetHeight,
       visible: localOffsetWidth > 0,
     };
   }
@@ -266,6 +269,7 @@ function resolveTabsSliderGeometry(context: TabsSliderMeasurementContext): TabsS
   return {
     x: (tabRect.left - containerRect.left + container.scrollLeft) / normalizedScaleX,
     width,
+    height: tab.offsetHeight || tabRect.height / normalizedScaleX,
     visible: width > 0,
   };
 }
@@ -348,7 +352,8 @@ export function Tabs(props: TabsProps) {
 
   let sliderScheduled = false;
 
-  const isSliderIndicator = () => indicatorMode() === 'slider';
+  const isPill = () => indicatorMode() === 'pill';
+  const isSliderIndicator = () => indicatorMode() === 'slider' || isPill();
 
   const updateSliderIndicatorForId = (id: string): boolean => {
     if (!scrollContainerRef) return false;
@@ -580,7 +585,7 @@ export function Tabs(props: TabsProps) {
     // nodes, effects, or measurements to tab switching.
     const activeIndicatorClass = () => {
       const mode = indicatorMode();
-      if (mode === 'none' || (mode === 'slider' && sliderGeometry().visible)) return '';
+      if (mode === 'none' || mode === 'pill' || (mode === 'slider' && sliderGeometry().visible)) return '';
       return cn(
         "after:pointer-events-none after:absolute after:bottom-0 after:inset-x-2 after:rounded-full after:content-['']",
         indicatorThicknessClasses().tabMarkerClass,
@@ -660,10 +665,11 @@ export function Tabs(props: TabsProps) {
         {/* Shared moving slider indicator */}
         <Show when={isSliderIndicator() && sliderGeometry().visible}>
           <div
+            aria-hidden="true"
+            data-floe-tab-indicator={indicatorMode()}
             class={cn(
-              'pointer-events-none absolute bottom-0 left-0 z-10',
-              indicatorThicknessClasses().sliderHeightClass,
-              indicatorColorClasses().sliderBgClass,
+              'pointer-events-none absolute left-0',
+              isPill() ? 'rounded-control' : cn('bottom-0 z-10', indicatorThicknessClasses().sliderHeightClass, indicatorColorClasses().sliderBgClass),
               indicatorAnimated()
                 ? 'transition-[transform,width] duration-[var(--floe-duration-base)] ease-out motion-reduce:transition-none'
                 : 'transition-none',
@@ -673,6 +679,7 @@ export function Tabs(props: TabsProps) {
             style={{
               transform: `translate3d(${sliderGeometry().x}px, 0, 0)`,
               width: `${sliderGeometry().width}px`,
+              height: isPill() ? `${sliderGeometry().height}px` : undefined,
             }}
           />
         </Show>

@@ -56,6 +56,20 @@ try {
     assert.equal(await one.getAttribute('aria-selected'), 'true');
     await page.locator('#first-one-panel').waitFor({ state: 'visible' });
     assert.equal(await first.getByRole('tab', { name: 'two' }).getAttribute('aria-disabled'), 'true');
+    const second = page.locator('[data-group="second"]');
+    const pill = second.locator('[data-floe-tab-indicator="pill"]');
+    await pill.waitFor();
+    await second.evaluate(group => { group.style.transform = 'scale(.8)'; });
+    const last = second.getByRole('tab', { name: 'three' });
+    await last.click();
+    await pill.evaluate(async element => { await Promise.all(element.getAnimations().map(animation => animation.finished)); });
+    const face = await pill.boundingBox();
+    const tab = await last.boundingBox();
+    for (const key of ['x', 'y', 'width', 'height']) assert.ok(Math.abs(face[key] - tab[key]) < 1, key);
+    assert.equal(await last.evaluate(element => getComputedStyle(element).backgroundColor), 'rgba(0, 0, 0, 0)');
+    await page.locator('html').evaluate(root => { root.dataset.floeThemeFeatures = 'high-contrast'; });
+    assert.equal(await pill.isVisible(), false);
+    assert.notEqual(await last.evaluate(element => getComputedStyle(element).backgroundColor), 'rgba(0, 0, 0, 0)');
     await page.close();
   }
   console.log('Tabs relationships, keyboard, focus, pointer and unchanged pixels/styles passed.');

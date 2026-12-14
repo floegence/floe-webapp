@@ -183,6 +183,17 @@
   --floe-rail-fade: 20px;
   mask-image: none;
 }
+[data-floe-tab-indicator='pill'] {
+  background-color: var(--floe-state-selected);
+}
+@media (forced-colors: active) {
+  [data-floe-tab-indicator='pill'] {
+    forced-color-adjust: none;
+    border: 1px solid Highlight;
+    background-color: Canvas;
+    transition: none;
+  }
+}
 [data-floe-surface-part='tab-rail'][data-floe-overflow-start][data-floe-overflow-end] {
   mask-image: linear-gradient(
     to right,
@@ -436,6 +447,9 @@
       background-color: var(--floe-state-selected);
       color: var(--floe-selected-ink);
     }
+    & [data-floe-tab-indicator='pill'] ~ [data-floe-surface-part='tab'][aria-selected='true']:not([data-floe-tab-motion='dragging']) {
+      background-color: transparent;
+    }
     & [data-floe-surface-part='segment-pill'] {
       background-color: var(--card);
       border: 1px solid var(--floe-line);
@@ -684,6 +698,7 @@
       color: var(--error-foreground);
     }
     & [data-floe-surface-part='tab-rail'] { --floe-rail-fade: 0px; }
+    & [data-floe-tab-indicator='pill'] { display: none; }
     & [data-floe-surface-part='tab']:not([aria-selected='true'], [aria-disabled='true']):hover {
       background-color: var(--floe-state-hover);
     }
