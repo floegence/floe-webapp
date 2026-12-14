@@ -6,6 +6,24 @@
  */
 
 @layer components {
+  [data-floe-control='button'] {
+    display: inline-flex;
+    min-width: max-content;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--spacing) * 1.5);
+    white-space: nowrap;
+    font-weight: var(--font-weight-medium, 500);
+    cursor: pointer;
+    letter-spacing: var(--floe-tracking-normal);
+    transition-property: color, background-color, border-color, opacity;
+    transition-duration: var(--floe-duration-fast);
+    transition-timing-function: var(--floe-ease-out);
+
+    &:active { transition-duration: 0s; }
+    @media (prefers-reduced-motion: reduce) { transition: none; }
+  }
+
   /* ============================================
      Processing Indicator - Premium Animations
      ============================================ */

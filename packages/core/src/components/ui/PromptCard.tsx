@@ -104,6 +104,7 @@ export function PromptCard(props: PromptCardProps) {
   const [queued, setQueued] = createSignal(false);
   const [selectionOpen, setSelectionOpen] = createSignal(false);
   const busy = () => props.busy || queued();
+  const inputDisabled = () => busy() || props.inputDisabled;
   let disposed = false;
   onCleanup(() => {
     disposed = true;
@@ -124,17 +125,17 @@ export function PromptCard(props: PromptCardProps) {
   // Select restores its own trigger synchronously, so settle this in a microtask.
   const resumeEditing = () =>
     queueMicrotask(() => {
-      if (!disposed && props.open && !busy() && !props.inputDisabled && editor?.isConnected)
+      if (!disposed && props.open && !inputDisabled() && editor?.isConnected)
         editor.focus({ preventScroll: true });
     });
   const receiveFiles = (files: File[]) => {
-    if (props.open && !busy() && !props.inputDisabled && files.length) {
+    if (props.open && !inputDisabled() && files.length) {
       props.attachment?.onFiles(files);
       resumeEditing();
     }
   };
   createEffect(() => {
-    if (!props.open || busy() || props.inputDisabled) setSelectionOpen(false);
+    if (!props.open || inputDisabled()) setSelectionOpen(false);
   });
   const scope = createMemo(() => {
     if (!presence.mounted() || props.portalScope === 'viewport')
@@ -367,8 +368,7 @@ export function PromptCard(props: PromptCardProps) {
                 onDragOver={(event) => {
                   if (
                     props.attachment &&
-                    !busy() &&
-                    !props.inputDisabled &&
+                    !inputDisabled() &&
                     event.dataTransfer?.types.includes('Files')
                   )
                     event.preventDefault();
@@ -395,7 +395,7 @@ export function PromptCard(props: PromptCardProps) {
                     aria-label={props.inputLabel}
                     value={props.value}
                     placeholder={props.placeholder}
-                    disabled={busy() || props.inputDisabled}
+                    disabled={inputDisabled()}
                     onPaste={(event) => {
                       if (!props.attachment || !event.clipboardData?.files.length) return;
                       event.preventDefault();
@@ -433,7 +433,7 @@ export function PromptCard(props: PromptCardProps) {
                         hidden
                         tabIndex={-1}
                         accept={props.attachment?.accept}
-                        disabled={busy() || props.inputDisabled}
+                        disabled={inputDisabled()}
                         onCancel={resumeEditing}
                         onChange={(event) => {
                           receiveFiles(Array.from(event.currentTarget.files ?? []));
@@ -445,7 +445,7 @@ export function PromptCard(props: PromptCardProps) {
                         size="icon"
                         icon={Plus}
                         class="floe-prompt-card-attach"
-                        disabled={busy() || props.inputDisabled}
+                        disabled={inputDisabled()}
                         aria-label={props.attachment?.label}
                         title={props.attachment?.label}
                         onClick={() => fileInput?.click()}
@@ -470,7 +470,7 @@ export function PromptCard(props: PromptCardProps) {
                         search={props.selection!.search}
                         popupClass={props.selection!.popupClass}
                         onChange={(value) => props.selection!.onChange(value)}
-                        disabled={busy() || props.inputDisabled}
+                        disabled={inputDisabled()}
                         loading={props.selection!.loading}
                         error={props.selection!.error}
                         onRetry={props.selection!.onRetry}

@@ -73,9 +73,6 @@ export function Button(props: ButtonProps) {
       data-floe-surface-part="action"
       data-floe-variant={local.variant ?? 'default'}
       class={cn(
-        'inline-flex min-w-max items-center justify-center gap-1.5 whitespace-nowrap font-medium cursor-pointer',
-        'tracking-[var(--floe-tracking-normal)]',
-        'transition-[color,background-color,border-color,opacity] duration-[var(--floe-duration-fast)] ease-[var(--floe-ease-out)] active:duration-0 motion-reduce:transition-none',
         'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--floe-plane)]',
         'disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed',
         variantStyles[local.variant ?? 'default'],
