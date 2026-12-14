@@ -17,7 +17,7 @@ const server = process.env.FLOE_DEMO_URL
     });
 await server?.listen();
 const origin = process.env.FLOE_DEMO_URL ?? `http://127.0.0.1:${server.httpServer.address().port}`;
-const output = `${repo}.cache/workbench-parity`;
+const output = process.env.FLOEGENCE_TEST_REPORTS ?? `${repo}.cache/workbench-parity`;
 mkdirSync(output, { recursive: true });
 const results = [];
 const nextFrame = (page) =>

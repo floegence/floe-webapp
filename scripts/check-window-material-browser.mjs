@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { webkit } from 'playwright';
 import { openSurfaceBrowser, artifactRoot } from './surface-browser-utils.mjs';
 const baseline = process.argv.includes('--baseline');
 const version = baseline ? 'baseline' : 'current';
@@ -40,6 +41,9 @@ async function measure(page) {
       muted: rgb(getComputedStyle(panel.querySelector('.window-study-lead')).color),
       title: rgb(header.backgroundColor),
       titleForeground: rgb(header.color),
+      titleControls: [...title.querySelectorAll('[data-floe-floating-window-control]')].map(
+        (button) => rgb(getComputedStyle(button).color)
+      ),
       contentBackground: content ? rgb(getComputedStyle(content).backgroundColor) : null,
       footerBackground: footer ? rgb(getComputedStyle(footer).backgroundColor) : null,
       state: panel.getAttribute('data-floe-floating-window-state'),
@@ -76,7 +80,37 @@ const luminance = (rgb) =>
     .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
 const contrast = (a, b) =>
   (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+async function checkWindowStartup() {
+  const browser = await webkit.launch({ headless: true });
+  try {
+    for (const entry of ['styles', 'tailwind']) {
+      for (const theme of ['paper', 'classic-dark', 'hc-light', 'hc-dark']) {
+        const width = entry === 'styles' ? 1440 : 390;
+        const page = await browser.newPage({ viewport: { width, height: 900 } });
+        await page.goto(`${runtime.baseURL}/current-${entry}/dist/?panel=windows&theme=${theme}&tabs=1&headerActions=1`);
+        const panel = page.locator('.window-study-window-0[data-floating-presence="open"]');
+        await panel.getByRole('tab').first().click();
+        const active = await measure(page);
+        const label = panel.locator('[role="tab"][aria-selected="true"] .truncate');
+        const labelWidth = await label.evaluate(element => element.getBoundingClientRect().width);
+        const palette = await page.locator('html').getAttribute('data-floe-shell-theme');
+        check(`WebKit/${entry}/${theme}: cold window startup with document tabs`, () => {
+          assert.equal(palette, theme);
+          assert.equal(active.state, 'active');
+          assert.equal(active.title[3], 255);
+          assert.ok(contrast(active.titleForeground, active.title) >= 4.5);
+          assert.ok(labelWidth >= 24, `document label has ${labelWidth}px`);
+        });
+        await panel.locator('[data-floe-floating-window-titlebar]').screenshot({ path: resolve(output, `webkit-${entry}-${theme}.png`) });
+        await page.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+}
 try {
+  if (!baseline) await checkWindowStartup();
   for (const entry of ['styles', 'tailwind']) {
     const page = await runtime.browser.newPage({ viewport: { width: 1440, height: 1000 } });
     const errors = [];
@@ -86,7 +120,7 @@ try {
     );
     await page.waitForFunction(() => !!window.surfaceFixture);
     const presets = await page.evaluate(() =>
-      window.surfaceFixture.themes.map(({ name, mode }) => ({ name, mode }))
+      window.surfaceFixture.themes.map(({ name, mode, features }) => ({ name, mode, highContrast: features?.includes('high-contrast') }))
     );
     for (const preset of presets) {
       await page.getByLabel('Window study theme').selectOption(preset.name);
@@ -99,7 +133,37 @@ try {
       await page.waitForTimeout(180);
       const active = await measure(page);
       measurements.push({ entry, theme: preset.name, ...active });
-      if (preset.name !== 'hc-light') {
+      if (preset.highContrast) {
+        check(`${entry}/${preset.name}: flat high contrast window with explicit activation`, () => {
+          assert.equal(active.state, 'active');
+          assert.equal(before.state, 'inactive');
+          assert.notEqual(active.border, before.border);
+          assert.ok(contrast(active.title, before.title) >= 3, 'activation distinguishes title chrome');
+          for (const panel of [active, before]) {
+            assert.equal(panel.titleHeight, 32);
+            assert.equal(panel.titleControls.length, 2);
+            for (const ink of panel.titleControls) assert.ok(contrast(ink, panel.title) >= 7);
+            assert.equal(panel.background[3], 255);
+            assert.equal(panel.title[3], 255);
+            assert.equal(panel.backdrop, 'none');
+            assert.match(panel.shadow, /^(none|rgba\(0, 0, 0, 0\) 0px 0px 0px 0px)$/);
+            assert.ok(contrast(panel.titleForeground, panel.title) >= 7);
+            assert.ok(contrast(panel.foreground, panel.background) >= 7);
+            assert.ok(contrast(panel.muted, panel.background) >= 7);
+          }
+        });
+        const close = page.locator('.window-study-window-0 [data-floe-floating-window-control="close"]');
+        await page.keyboard.press('Tab');
+        await close.focus();
+        const focus = await close.evaluate((button) => {
+          const style = getComputedStyle(button);
+          return [style.outlineStyle, style.outlineWidth, style.outlineOffset, style.outlineColor === style.color];
+        });
+        check(`${entry}/${preset.name}: edge controls keep focus inside the clipped panel`, () => {
+          assert.deepEqual(focus, ['solid', '2px', '-3px', true]);
+        });
+        await page.screenshot({ path: resolve(output, `${entry}-${preset.name}.png`) });
+      } else {
         check(`${entry}/${preset.name}: opaque solid title and reading surface`, () => {
           assert.equal(active.background[3], 255);
           assert.equal(active.title[3], 255);
@@ -330,8 +394,9 @@ try {
       await standardPage.goto(
         `${runtime.baseURL}/current-${entry}/dist/?panel=windows&surface=standard&theme=classic-dark`
       );
-      await standardPage.locator('.window-study-window-0').waitFor();
-      await standardPage.waitForTimeout(250);
+      await standardPage.locator('.window-study-window-0[data-floating-presence="open"]').evaluate(
+        (panel) => Promise.all(panel.getAnimations().map((animation) => animation.finished)).then(() => undefined)
+      );
       const standard = await measure(standardPage);
       await standardPage.close();
       check(`${entry}: default standard windows use the shared Mica material`, () => {

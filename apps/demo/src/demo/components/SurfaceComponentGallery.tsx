@@ -278,7 +278,7 @@ export function SurfaceComponentGallery(props: { progress?: number; dense?: bool
         <Group
           id="steps"
           title="Tabs & workflow stages"
-          description="A selected face accompanies the existing tab indicator and stage semantics."
+          description="Workspace views and setup progress."
         >
           <Tabs
             items={[

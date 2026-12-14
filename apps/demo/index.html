@@ -53,6 +53,7 @@
             'graphite',
             'porcelain-dark',
             'soft-black',
+            'hc-dark',
           ],
         };
         let theme = fallbackMode;
@@ -78,10 +79,23 @@
           // Storage may be unavailable; defaults still produce a complete first frame.
         }
 
+        const preview = new URLSearchParams(window.location.search);
+        const requestedMode = preview.get('mode');
+        if (requestedMode === 'dark' || requestedMode === 'light') theme = requestedMode;
+        const requestedPreset = preview.get('theme');
+        for (const mode of ['light', 'dark']) {
+          if (validPresets[mode].includes(requestedPreset)) {
+            selection[mode] = requestedPreset;
+            theme = mode;
+          }
+        }
         const resolved = theme === 'system' ? (prefersDark ? 'dark' : 'light') : theme;
         document.documentElement.classList.add(resolved);
         document.documentElement.style.colorScheme = resolved;
         document.documentElement.setAttribute('data-floe-shell-theme', selection[resolved]);
+        if (['hc-light', 'hc-dark'].includes(selection[resolved])) {
+          document.documentElement.setAttribute('data-floe-theme-features', 'high-contrast');
+        }
       })();
     </script>
   </head>

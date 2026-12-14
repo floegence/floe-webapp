@@ -106,6 +106,8 @@ try {
           assert.equal(sample.overflow, false);
         }
         assert.notEqual(hover.background, idle.background, 'hover remains visible');
+        assert.notEqual(pressed.background, hover.background, 'press has distinct feedback');
+        assert.equal(pressed.width, idle.width, 'press does not move layout');
         assert.equal(focus.focused, true);
         assert.notEqual(focus.shadow, 'none', 'keyboard focus remains visible');
         assert.equal(focus.width, idle.width, 'focus does not move layout');

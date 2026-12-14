@@ -27,8 +27,8 @@ export function UsageGuidelines(props: UsageGuidelinesProps) {
         <For each={groups()}>
           {(group) => (
             <section class="space-y-2">
-              <h3 class="text-[length:var(--floe-type-supporting)] font-medium">{group.title}</h3>
-              <ul class="list-disc space-y-1.5 pl-4 text-caption leading-relaxed text-[var(--floe-ink-soft)]">
+              <h3 class="text-sm font-semibold">{group.title}</h3>
+              <ul class="list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[var(--floe-ink-soft)]">
                 <For each={group.items}>{(item) => <li>{item}</li>}</For>
               </ul>
             </section>

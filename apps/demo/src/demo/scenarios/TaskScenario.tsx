@@ -1,4 +1,4 @@
-import { For, Show, createSignal, onCleanup } from 'solid-js';
+import { For, Show, createSignal, createUniqueId, onCleanup } from 'solid-js';
 import {
   Button,
   Card,
@@ -13,6 +13,7 @@ import { Check, Play } from '@floegence/floe-webapp-core/icons';
 import { TASK_STEPS, taskStep, type TaskStatus } from './model';
 
 export function TaskScenario() {
+  const outcomeId = createUniqueId();
   const [status, setStatus] = createSignal<TaskStatus>('idle');
   const [completed, setCompleted] = createSignal(0);
   const [failure, setFailure] = createSignal('success');
@@ -80,11 +81,11 @@ export function TaskScenario() {
           </CardHeader>
           <CardContent class="space-y-5">
             <div class="flex flex-wrap items-end justify-between gap-3">
-              <label class="space-y-1 text-xs">
-                <span class="block text-[var(--floe-ink-soft)]">Example outcome</span>
+              <div class="grid min-w-0 gap-[var(--floe-gap-control)] text-xs">
+                <label for={outcomeId} class="font-medium">Example outcome</label>
                 <select
-                  class="floe-field h-8 rounded-control px-2"
-                  aria-label="Example outcome"
+                  id={outcomeId}
+                  class="floe-field h-8 min-w-0 rounded-control px-2"
                   disabled={status() === 'running'}
                   value={failure()}
                   onChange={(event) => setFailure(event.currentTarget.value)}
@@ -92,7 +93,7 @@ export function TaskScenario() {
                   <option value="success">Successful check</option>
                   <option value="failure">Accessibility check fails</option>
                 </select>
-              </label>
+              </div>
               <div class="flex gap-2">
                 <Button variant="outline" disabled={status() !== 'running'} onClick={cancel}>
                   Cancel task

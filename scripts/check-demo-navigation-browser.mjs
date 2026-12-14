@@ -5,7 +5,8 @@ import { URL } from 'node:url';
 import { mkdirSync } from 'node:fs';
 const origin = process.env.FLOE_DEMO_URL ?? 'http://127.0.0.1:61340/';
 const route = (query) => new URL(query, origin).href;
-mkdirSync('.cache/design-review/acceptance', { recursive: true });
+const output = process.env.FLOEGENCE_TEST_REPORTS ?? '.cache/design-review/acceptance';
+mkdirSync(output, { recursive: true });
 const browser = await chromium.launch({
   executablePath:
     process.env.FLOE_TEST_CHROMIUM_EXECUTABLE ??
@@ -106,7 +107,7 @@ try {
   await editor.waitFor();
   await page.goto(route('?view=showcase&section=home&mode=dark'));
   await page.getByRole('heading', { name: 'Floe Webapp', exact: true }).waitFor();
-  await page.screenshot({ path: '.cache/design-review/acceptance/home-final-dark.png' });
+  await page.screenshot({ path: output + '/home-final-dark.png' });
   const fill = await page
     .getByRole('img', { name: 'Floe', exact: true })
     .locator('path')

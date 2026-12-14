@@ -5,7 +5,7 @@ import { fileURLToPath, URL } from 'node:url';
 import { chromium } from 'playwright';
 
 export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const artifactRoot = resolve(repoRoot, '.cache/surface-style');
+export const artifactRoot = resolve(repoRoot, process.env.FLOE_SURFACE_ARTIFACT_ROOT ?? '.cache/surface-style');
 export async function openSurfaceBrowser({ renderer = 'chromium' } = {}) {
   if (!['chromium', 'shell'].includes(renderer)) throw new Error('Unknown surface renderer');
   const server = createServer(async (request, response) => {

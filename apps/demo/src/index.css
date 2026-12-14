@@ -1,3 +1,4 @@
+@import '@fontsource-variable/inter';
 @import 'tailwindcss';
 
 /* Scan demo sources so Tailwind utilities used by the demo are generated. */

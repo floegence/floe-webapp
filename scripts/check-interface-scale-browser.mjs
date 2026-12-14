@@ -70,7 +70,7 @@ try {
       return { heading: measure('h1'), input: measure('input'), buttons: [...element.querySelectorAll('button')].map(node => node.getBoundingClientRect().height), overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth };
     });
     assert.equal(metrics.heading.size, px(tokens.heading), 'heading consumes --floe-type-heading');
-    assert.equal(metrics.heading.weight, '500');
+    assert.equal(metrics.heading.weight, '600');
     // Touch input font is the platform floor, not the token: below 16px iOS zooms on focus.
     assert.equal(metrics.input.size, touch ? '16px' : px(tokens.control), 'field consumes --floe-type-control on pointer-precise input');
     assert.deepEqual(

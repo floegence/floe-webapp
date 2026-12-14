@@ -72,6 +72,9 @@ importers:
       '@floegence/floe-webapp-protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
+      '@fontsource-variable/inter':
+        specifier: 5.2.8
+        version: 5.2.8
       katex:
         specifier: 0.18.10
         version: 0.18.10
@@ -757,6 +760,9 @@ packages:
   '@floegence/flowersec-node-native@8.3.1':
     resolution: {integrity: sha512-GMW8PTCcpd4Kynk+efCFkAm+0boRs+qPhXboqebwThcShRSOZ0lqhe/kuKQgzEUgT0o+YE8iZNehdFa6zsYiXw==}
     engines: {node: '>=24.20.0'}
+
+  '@fontsource-variable/inter@5.2.8':
+    resolution: {integrity: sha512-kOfP2D+ykbcX/P3IFnokOhVRNoTozo5/JxhAIVYLpea/UBmCQ/YWPBfWIDuBImXX/15KH+eKh4xpEUyS2sQQGQ==}
 
   '@hpke/common@1.13.0':
     resolution: {integrity: sha512-PqaJR89RWJQmt/WOGuBLrcrtXtEMbWu91XIbxDjKDTDgKvqvhlxOzQ9BAf9a0Q+yqqbTtQ0pK6KUyVi2WMehbA==}
@@ -3467,6 +3473,8 @@ snapshots:
       '@floegence/flowersec-node-native-linux-arm64-gnu': 8.3.1
       '@floegence/flowersec-node-native-linux-x64-gnu': 8.3.1
     optional: true
+
+  '@fontsource-variable/inter@5.2.8': {}
 
   '@hpke/common@1.13.0': {}
 

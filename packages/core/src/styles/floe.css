@@ -47,8 +47,8 @@
  * the only place a value is written.
  */
 @theme {
-  /* Radius — the ladder is concentric: xs 4 · sm 6 · md 8 · control 10 ·
-   * group 12 · card 16 · panel 20.
+  /* Radius — the ladder is concentric: xs 4 · sm 6 · md 8 · control 8 ·
+   * group 10 · card 14 · panel 16.
    *
    * Named by what the surface is, not by how big it is — `rounded-control` says
    * which rung to read, where `rounded-lg` (Tailwind's 8px scale) could only
@@ -343,6 +343,9 @@
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     font-size: var(--floe-type-body);
     line-height: var(--floe-line-body);
   }
@@ -1083,5 +1086,5 @@
   .floe-prompt-card-input { font-size: 1rem; }
   .floe-prompt-card .floe-prompt-card-selection { min-height: 2.75rem; }
 }
-:root:is([data-floe-theme-features~='high-contrast'],[data-floe-shell-theme='hc-light']:where(:not([data-floe-theme-features]))) .floe-prompt-card { border: 1px solid var(--floe-line); }
+:is(:root, [data-floe-theme]):is([data-floe-theme-features~='high-contrast'], :where([data-floe-shell-theme='hc-light'], [data-floe-shell-theme='hc-dark']):not([data-floe-theme-features])) .floe-prompt-card { border: 1px solid var(--floe-line); }
 @media (forced-colors: active) { .floe-prompt-card { border: 1px solid CanvasText; } }

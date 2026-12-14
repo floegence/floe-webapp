@@ -8,9 +8,11 @@ Home prioritizes complete workflows. Components retains the executable state mat
 
 ## Composition and tab geometry
 
+Stacked fields use `FormField` and `FormLabel` for control association and `--floe-gap-control` (0.375rem) between a caption and the visible input boundary. For native controls, use a block label or a grid gap, never vertical margins on inline text. Compound controls and responsive columns must fit the available panel width, including beside an open sidebar.
+
 Scenarios uses one lazy demo stylesheet, Floe tokens, and responsive container queries. Related examples stay in three DOM-ordered columns at wide sizes, two columns when space allows, and one column on narrow surfaces. Cards use intrinsic content heights and a consistent gutter; no JavaScript masonry or size observers are needed. Overview pairs summary metrics with the chart. Files and tasks share a primary workspace plus a secondary context/output panel. The visible field width follows its containing form.
 
-Shared Tabs keeps symmetric face borders and vertically centered content at both control sizes. The configured active-border marker is an absolute CSS pseudo-element; its thickness cannot displace the label or close button. Slider mode retains its existing measurement path. No extra nodes, effects, observers, animation loops, or geometry reads are added to tab selection. A connected-panel example uses a transparent bottom border rather than removing its layout space.
+Shared Tabs use a quiet tonal selected face by default: there is no decorative underline, full-width divider, or resting shadow competing with the label. Hosts that need a visible marker can opt into the existing active-border or measured slider modes; those markers remain paint-only and never displace labels or close controls. Overflow arrows stay neutral until needed, while the gallery demonstrates connected panels, compact filters, editable files, and real add/close state.
 
 ## State semantics
 
@@ -32,6 +34,10 @@ The Activity session stays mounted across display-mode switches. Showcase famili
 
 Button labels and their geometry remain stable through busy states. Loading occupies the reserved icon slot. Success feedback uses FeedbackIndicator in an existing action row; blocking errors remain visible. Inputs keep their border-only focus contract. Dialog headers carry identity; guidance belongs in the body. Select fields declare an accessible name independently of the selected option.
 
+The display switcher moves focus with Left, Right, Home and End. Enter or Space changes the workspace; exploring the modes must not mount a new one. The mobile tab strip keeps a keyboard entry point even when no sidebar is selected, without interrupting the open navigation panel's focus loop.
+
+In command search, arrow keys follow the visible category order and keep the active option in view. Enter never runs a stale result while filtering or commits an IME candidate as a command. Escape returns focus to the opener unless another surface has taken focus.
+
 Validate 390×844, 430×932, 768×1024 and desktop widths in light and dark. Check before/during/after async geometry, long labels, reduced motion, keyboard focus, scrolling and native selection. Do not shrink controls merely to avoid responsive reflow.
 
 ## Runtime and performance
@@ -46,7 +52,7 @@ Compare the same workload at the same viewport, theme, DPR and renderer using in
 
 - `make check`: repository quality gate and packed consumers.
 - `pnpm test:demo-workflows`: complete local workflows, failure/recovery, retained files and responsive screenshots; set FLOE_DEMO_URL to an isolated demo.
-- `pnpm test:visual-refinement`: pressed geometry on the actual button catalog.
+- `pnpm test:visual-refinement`: narrow shell widths down to 320px, keyboard navigation, command search, input icon alignment, button and tab geometry, and responsive compositions.
 - Existing surface style, motion, theme, focus and Workbench checks remain authoritative.
 - Surface performance and drag qualification use separately prepared baseline/current packages. Reports are local evidence, not browser guarantees.
 

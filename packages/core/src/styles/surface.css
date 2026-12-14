@@ -18,7 +18,7 @@
  * blend pass), and elevation comes from the language's three-step ladder. */
 :root {
   --floe-surface-edge: color-mix(in srgb, var(--foreground) 9%, var(--background));
-  --floe-surface-divider: color-mix(in srgb, var(--foreground) 5.5%, var(--background));
+  --floe-surface-divider: color-mix(in srgb, var(--foreground) 8%, var(--background));
   --floe-surface-highlight: transparent;
   --floe-surface-shade: color-mix(in srgb, #000 8%, transparent);
 }
@@ -27,8 +27,8 @@
  * quiet seams; material and existing fills carry the grouping. High contrast
  * retains the original boundaries. Explicit rich Card variants stay independent. */
 @media (forced-colors: none) {
-  :where(:root:not(:is([data-floe-theme-features~='high-contrast'],[data-floe-shell-theme='hc-light']:where(:not([data-floe-theme-features])))))
-    :is(
+  :where(:root:not([data-floe-theme-features~='high-contrast'], :is([data-floe-shell-theme='hc-light'], [data-floe-shell-theme='hc-dark']):not([data-floe-theme-features]))) {
+    & :is(
       .border-border,
       [class~='border-border/40'],
       [data-floe-surface],
@@ -53,14 +53,15 @@
         .floe-field,
         [data-floe-control],
         [data-floe-surface-part='tab'],
+        [data-floe-surface-part='page'],
+        [data-floe-surface-part='step'],
         [data-floe-choice-kind='checkbox'],
         [data-floe-card-variant]:not([data-floe-card-variant='default'])
       )
     ) {
-    border-color: var(--floe-surface-edge);
-  }
-  :where(:root:not(:is([data-floe-theme-features~='high-contrast'],[data-floe-shell-theme='hc-light']:where(:not([data-floe-theme-features])))))
-    :is(
+      border-color: var(--floe-surface-edge);
+    }
+    & :is(
       [data-floe-shell-slot],
       .workbench-widget__header,
       [data-floe-floating-window-titlebar],
@@ -68,14 +69,13 @@
       .workbench-overlay__header,
       [data-floe-surface-divider]
     ) {
-    --top-bar-border: var(--floe-surface-divider);
-    --bottom-bar-border: var(--floe-surface-divider);
-    --activity-bar-border: var(--floe-surface-divider);
-    --terminal-panel-border: var(--floe-surface-divider);
-    border-color: var(--floe-surface-divider);
-  }
-  :where(:root:not(:is([data-floe-theme-features~='high-contrast'],[data-floe-shell-theme='hc-light']:where(:not([data-floe-theme-features])))))
-    :is(
+      --top-bar-border: var(--floe-surface-divider);
+      --bottom-bar-border: var(--floe-surface-divider);
+      --activity-bar-border: var(--floe-surface-divider);
+      --terminal-panel-border: var(--floe-surface-divider);
+      border-color: var(--floe-surface-divider);
+    }
+    & :is(
       .bg-border,
       .workbench-dock__divider,
       .workbench-hud__divider,
@@ -83,29 +83,28 @@
       .workbench-overlay__header-separator,
       [data-floe-surface-divider='fill']
     ) {
-    background-color: var(--floe-surface-divider);
+      background-color: var(--floe-surface-divider);
+    }
+    & .workbench-canvas__grid {
+      opacity: 0.35;
+    }
   }
-  :where(:root:not(:is([data-floe-theme-features~='high-contrast'],[data-floe-shell-theme='hc-light']:where(:not([data-floe-theme-features])))))
-    .workbench-canvas__grid {
-    opacity: 0.35;
-  }
-  :root:not(:is([data-floe-theme-features~='high-contrast'],[data-floe-shell-theme='hc-light']:where(:not([data-floe-theme-features]))))
-    [data-floe-surface-divider] {
-    border-color: var(--floe-surface-divider);
-  }
-  :root:not(:is([data-floe-theme-features~='high-contrast'],[data-floe-shell-theme='hc-light']:where(:not([data-floe-theme-features]))))
-    .workbench-surface {
-    --wb-dock-material-border: var(--floe-surface-edge);
-    --wb-dock-material-border-top: var(--floe-surface-edge);
-    --wb-dock-material-shadow: var(
-      --floe-surface-shadow-raised,
-      0 2px 5px -2px var(--floe-surface-shade)
-    );
+  :root:not([data-floe-theme-features~='high-contrast'], :where([data-floe-shell-theme='hc-light'], [data-floe-shell-theme='hc-dark']):not([data-floe-theme-features])) {
+    & [data-floe-surface-divider] {
+      border-color: var(--floe-surface-divider);
+    }
+    & .workbench-surface {
+      --wb-dock-material-border: var(--floe-surface-edge);
+      --wb-dock-material-border-top: var(--floe-surface-edge);
+      --wb-dock-material-shadow: var(
+        --floe-surface-shadow-raised,
+        0 2px 5px -2px var(--floe-surface-shade)
+      );
+    }
   }
 }
 :root.dark {
   --floe-surface-highlight: transparent;
-  --floe-surface-shadow-raised: var(--floe-elevation-raised);
   --floe-surface-shadow-inset: 0 0 transparent;
   --floe-surface-shade: color-mix(in srgb, #000 34%, transparent);
 }
@@ -162,7 +161,7 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-:root.dark[data-floe-dialog-backdrop]:not(.floe-bottom-drawer-backdrop) {
+:root.dark [data-floe-dialog-backdrop]:not(.floe-bottom-drawer-backdrop) {
   background-color: rgb(0 0 0 / 36%);
 }
 
@@ -317,11 +316,11 @@
  * Tight static highlights carry material without large soft shadows per item.
  * Functional transforms, progress widths, and SVG strokes retain their motion. */
 @media (forced-colors: none) {
-  :root:not(:is([data-floe-theme-features~='high-contrast'],[data-floe-shell-theme='hc-light']:where(:not([data-floe-theme-features])))) {
+  :root:not([data-floe-theme-features~='high-contrast'], :where([data-floe-shell-theme='hc-light'], [data-floe-shell-theme='hc-dark']):not([data-floe-theme-features])) {
     --floe-surface-compact-raised: var(--floe-elevation-raised);
     --floe-surface-compact-inset: 0 0 transparent;
   }
-  :where(:root:not(:is([data-floe-theme-features~='high-contrast'],[data-floe-shell-theme='hc-light']:where(:not([data-floe-theme-features]))))) {
+  :where(:root:not([data-floe-theme-features~='high-contrast'], :is([data-floe-shell-theme='hc-light'], [data-floe-shell-theme='hc-dark']):not([data-floe-theme-features]))) {
     & [data-floe-surface-part][data-floe-surface='raised'] {
       --floe-surface-decoration: var(
         --floe-surface-shadow-raised,
@@ -374,21 +373,18 @@
        * The fixed track carries depth; explicit host shadow overrides still apply. */
       --floe-surface-decoration: var(--floe-surface-shadow-raised, none);
     }
-    & :is([data-floe-surface-part='rail'], [data-floe-surface-part='tab-rail']) {
+    & [data-floe-surface-part='rail'] {
       background-color: var(--floe-well);
     }
     /* Keep the existing box metrics, but let the carrying fill reach the edge.
      * An opaque seam based on the page background becomes a dark frame here. */
-    /* A card is a filled plane on the canvas. Its separation is the fill step
-     * plus the canvas gutter, so it carries no contour and no resting shadow. */
     & [data-floe-card-variant='default'][data-floe-surface] {
-      border-color: transparent;
+      border-color: var(--floe-line);
       --floe-surface-decoration: 0 0 transparent;
     }
     &
       :is(
-        [data-floe-card-variant='default'],
-        [data-floe-surface-part='choice'],
+        [data-floe-choice-variant='button'],
         [data-floe-surface-part='indicator']:not(:where([data-floe-choice-kind='checkbox'])),
         [data-floe-surface-part='rail'],
         [data-floe-surface-part='tab-rail'],
@@ -399,6 +395,16 @@
     }
     & [data-floe-surface-part='choice'] {
       background-color: var(--card);
+    }
+    & [data-floe-surface-part='choice']:is([data-floe-choice-variant='card'], [data-floe-choice-variant='tile']) {
+      border-color: var(--floe-line);
+      --floe-surface-decoration: 0 0 transparent;
+      &:not([data-floe-selected='true'], :has(:disabled)):hover {
+        border-color: var(--floe-line-strong);
+      }
+      &[data-floe-selected='true'] {
+        border-color: var(--floe-accent-line);
+      }
     }
     &
       [data-floe-surface-part='choice']:not([data-floe-selected='true']):hover:not(
@@ -422,22 +428,14 @@
       border-color: var(--primary);
       --floe-surface-decoration: 0 0 transparent;
     }
-    /* A selected tab is a surface sitting proud of its rail: solid fill, the
-     * language's hairline and the first elevation step. This is the one place a
-     * small control is allowed relief, because the rail sits directly behind it. */
-    & [data-floe-surface-part='tab']:not([aria-selected='true']):not([data-floe-tab-motion='dragging']):hover:not(:has(:disabled)) {
+    & [data-floe-surface-part='tab']:not([aria-selected='true'], [aria-disabled='true'], [data-floe-tab-motion='dragging']):hover {
       background-color: var(--floe-state-hover);
       color: var(--foreground);
     }
     & [data-floe-surface-part='tab'][aria-selected='true']:not([data-floe-tab-motion='dragging']) {
-      background-color: var(--card);
-      color: var(--foreground);
-      border-color: var(--floe-line);
-      --floe-surface-decoration: var(--floe-elevation-raised);
+      background-color: var(--floe-state-selected);
+      color: var(--floe-selected-ink);
     }
-    /* The travelling pill is a selected tab at rest: same fill, same hairline,
-     * same first elevation step. It carries them by itself because it has no
-     * per-option state to inherit from. */
     & [data-floe-surface-part='segment-pill'] {
       background-color: var(--card);
       border: 1px solid var(--floe-line);
@@ -463,10 +461,6 @@
     & [data-floe-surface-part='progress-circle'] {
       border-radius: 50%;
       background-color: var(--card);
-    }
-    & [data-floe-surface-part='step'][data-floe-step-state='current'] {
-      background-color: var(--floe-state-selected-strong);
-      color: var(--foreground);
     }
     & [data-floe-surface-part='indicator']:not(:where([data-floe-choice-kind='checkbox'])):not([data-floe-selected='true']),
     & [data-floe-surface-part='switch-track']:not([data-floe-selected='true']) {
@@ -494,7 +488,7 @@
       /* A hollow hairline keeps an unchecked radio quieter than its selected dot.
        * Border-box dimensions and hit targets stay fixed; there is no blurred well. */
       border-width: 1px;
-      border-color: color-mix(in srgb, var(--muted-foreground) 72%, var(--card));
+      border-color: var(--floe-control-edge);
       background-color: transparent;
       --floe-surface-decoration: var(--floe-surface-shadow-inset, none);
     }
@@ -525,8 +519,6 @@
       outline-offset: 3px;
       box-shadow: var(--floe-surface-decoration);
     }
-  }
-  :where(:root:not(:is([data-floe-theme-features~='high-contrast'],[data-floe-shell-theme='hc-light']:where(:not([data-floe-theme-features]))))) {
     & :is([data-floe-input-surface], input, textarea, select)[data-floe-surface='inset'] {
       background-color: var(--floe-well);
     }
@@ -535,10 +527,6 @@
 
 /* Text-labelled actions and fields use one contour. Stacked inset and contact
  * shadows turn a quiet toolbar into an embossed frame.
- * A rail and a tab rail are wells, not planes: they recede behind their
- * segments, and the relief belongs to the one selected item inside them. Giving
- * the well the raised step made it cast a drop shadow in dark palettes while
- * staying flat in light ones, so the same control had two different shapes.
  * Small check/switch indicators retain their independent relief and contrast. */
 :is(
     [data-floe-surface-part='action'],
@@ -552,8 +540,8 @@
 }
 
 /* Explicit host opt-outs and compound input boundaries outrank compact states. */
-:root[data-floe-surface='flat'],
-:root[data-floe-input-surface] [data-floe-surface] {
+:root [data-floe-surface='flat'],
+:root [data-floe-input-surface] [data-floe-surface] {
   --floe-surface-decoration: 0 0 transparent;
 }
 
@@ -561,7 +549,7 @@
  * distinct from ordinary Cards, Dialogs and menus. Only this visible panel owns
  * material; the outer geometry owner and its input lifecycle stay unchanged. */
 @media (forced-colors: none) {
-  :root:not(:is([data-floe-theme-features~='high-contrast'],[data-floe-shell-theme='hc-light']:where(:not([data-floe-theme-features]))))
+  :root:not([data-floe-theme-features~='high-contrast'], :where([data-floe-shell-theme='hc-light'], [data-floe-shell-theme='hc-dark']):not([data-floe-theme-features]))
     [data-floe-floating-window-surface='true'][data-floe-surface='floating'] {
     --floe-window-radius: var(--floe-radius-floating);
     background: var(--floe-window-background);
@@ -581,7 +569,7 @@
       border-radius: calc(var(--floe-window-radius) - 1px) calc(var(--floe-window-radius) - 1px) 0 0;
     }
     &[data-floe-floating-window-state='inactive'] > [data-floe-floating-window-titlebar='true'] {
-      background: color-mix(in srgb, var(--floe-window-titlebar-background) 50%, var(--floe-window-background));
+      background-color: var(--floe-window-background);
       background-image: none;
     }
     &[data-floe-floating-window-state='active'] > [data-floe-floating-window-titlebar='true'] {
@@ -615,7 +603,7 @@
  * guarantees an upward step from any accent while title text keeps 5.3:1 or
  * better. Light presets take no such step: their background is already far from
  * the accent wash, and darkening it there would eat title text contrast. */
-:root.dark:not(:is([data-floe-theme-features~='high-contrast'],[data-floe-shell-theme='hc-light']:where(:not([data-floe-theme-features]))))
+:root.dark:not([data-floe-theme-features~='high-contrast'], :where([data-floe-shell-theme='hc-light'], [data-floe-shell-theme='hc-dark']):not([data-floe-theme-features]))
   [data-floe-floating-window-surface='true'][data-floe-floating-window-state='active']
   > [data-floe-floating-window-titlebar='true'] {
   background-color: color-mix(
@@ -640,15 +628,143 @@
 }
 
 /* High contrast stays flat, with real boundaries and keyboard indicators. */
-:root:is([data-floe-theme-features~='high-contrast'],[data-floe-shell-theme='hc-light']:where(:not([data-floe-theme-features])))
-  [data-floe-surface] {
-  --floe-surface-decoration: 0 0 transparent;
-}
-:root:is([data-floe-theme-features~='high-contrast'],[data-floe-shell-theme='hc-light']:where(:not([data-floe-theme-features])))
-  .workbench-widget.is-selected {
-  border-color: var(--wb-accent);
+@media (forced-colors: none) {
+  :is(:root, [data-floe-theme]):is(
+    [data-floe-theme-features~='high-contrast'],
+    :where([data-floe-shell-theme='hc-light'], [data-floe-shell-theme='hc-dark']):not([data-floe-theme-features])
+  ) {
+    --floe-line: color-mix(in srgb, var(--foreground) 52%, var(--background));
+    --floe-line-strong: color-mix(in srgb, var(--foreground) 68%, var(--background));
+    --floe-line-quiet: color-mix(in srgb, var(--foreground) 32%, var(--background));
+    --floe-surface-edge: var(--floe-line);
+    --floe-surface-divider: var(--floe-line);
+    --floe-field-edge: var(--floe-line);
+    --floe-field-edge-hover: var(--floe-line);
+    --floe-field-fill: var(--background);
+    --floe-field-fill-hover: var(--background);
+    --floe-field-placeholder: var(--muted-foreground);
+    --floe-control-edge: var(--floe-line-strong);
+    --floe-control-edge-hover: var(--foreground);
+    --floe-ink-quiet: var(--muted-foreground);
+    --floe-ink-ghost: var(--muted-foreground);
+    --floe-state-hover: color-mix(in srgb, var(--foreground) 12%, transparent);
+    --floe-state-press: color-mix(in srgb, var(--foreground) 18%, transparent);
+    --floe-state-selected: var(--sidebar-accent);
+    --floe-state-selected-strong: var(--sidebar-accent);
+    --floe-selected-ink: var(--sidebar-accent-foreground);
+    --floe-accent-line: var(--primary);
+    --floe-elevation-raised: 0 0 transparent;
+    --floe-elevation-float: 0 0 transparent;
+    --floe-elevation-float-strong: 0 0 transparent;
+
+    & [data-floe-surface] { --floe-surface-decoration: 0 0 transparent; }
+    & .workbench-widget.is-selected { border-color: var(--wb-accent); }
+    & [data-floe-floating-window-titlebar] button { transition: none; }
+    & [data-floe-floating-window-surface='true'][data-floe-floating-window-state='active'] {
+      border-color: var(--primary);
+      & > [data-floe-floating-window-titlebar] {
+        --floe-ink: var(--primary-foreground);
+        --floe-ink-soft: var(--primary-foreground);
+        --floe-ink-quiet: var(--primary-foreground);
+        --floe-state-hover: color-mix(in srgb, var(--primary-foreground) 12%, transparent);
+        --floe-state-press: color-mix(in srgb, var(--primary-foreground) 18%, transparent);
+        background-color: var(--primary);
+        color: var(--primary-foreground);
+        border-color: var(--primary);
+        & [data-floe-variant='ghost'] { color: inherit; }
+        & [data-floe-status-indicator] > button { background-color: var(--card); }
+        & [data-floe-surface-part='tab'][aria-selected='true'] {
+          background-color: var(--primary-foreground);
+          color: var(--primary);
+        }
+      }
+    }
+    & [data-floe-floating-window-control='close']:hover {
+      background-color: var(--error);
+      color: var(--error-foreground);
+    }
+    & [data-floe-surface-part='tab-rail'] { --floe-rail-fade: 0px; }
+    & [data-floe-surface-part='tab']:not([aria-selected='true'], [aria-disabled='true']):hover {
+      background-color: var(--floe-state-hover);
+    }
+    & [data-floe-surface-part='tab'] > [data-floe-interactive='icon'] {
+      color: inherit;
+      transition: none;
+      &:hover { background-color: color-mix(in srgb, currentColor 12%, transparent); }
+      &[data-tone='danger']:hover { background-color: var(--error); color: var(--error-foreground); }
+    }
+    & :is([data-floe-surface-part='action']:disabled, [data-floe-surface-part='tab'][aria-disabled='true'], .floe-field:disabled) {
+      opacity: .72;
+    }
+    & .floe-field[aria-invalid='true']:not(:focus-within) { border-color: color-mix(in srgb, var(--error) 75%, var(--background)); }
+    & :is(input, textarea)::placeholder { color: var(--floe-field-placeholder); opacity: 1; }
+    & [data-floe-surface-part='action'][data-floe-variant='outline'] { border-color: var(--floe-line-strong); }
+    & [data-floe-surface-part='action'][data-floe-variant='secondary'] {
+      outline: 1px solid var(--floe-line-strong);
+      outline-offset: -1px;
+    }
+    & [data-floe-surface-part='badge'] { border-color: currentColor; background: var(--card); color: var(--tag-accent); }
+    & [data-floe-surface-part='progress-track'][role='progressbar'],
+    & [role='progressbar'] > [data-floe-surface-part='progress-fill'][data-floe-surface='inset'] {
+      background-color: var(--background);
+      outline: 1px solid var(--floe-line);
+      outline-offset: 0;
+    }
+    & [data-floe-surface-part='progress-circle'] { --floe-well-strong: var(--floe-line); }
+    & [data-floe-surface-part='progress-buffer'] { background-color: var(--floe-line); }
+    & .display-mode-switcher__pill { visibility: hidden; }
+    & [data-floe-mobile-tab][aria-selected='true'] { --floe-state-selected: transparent; }
+    & [data-floe-surface-part='choice']:is([data-floe-choice-variant='card'], [data-floe-choice-variant='tile']) {
+      border-color: var(--floe-line);
+      &[data-floe-selected='true'] {
+        border-color: var(--primary);
+        background-color: var(--sidebar-accent);
+        outline: 1px solid var(--primary);
+        outline-offset: -2px;
+      }
+    }
+    & :is(
+      [data-floe-surface-part='tab'][aria-selected='true'],
+      [data-floe-surface-part='page'][aria-current='page'],
+      [data-floe-choice-variant='button'][data-floe-selected='true'],
+      [data-floe-step-state='current'],
+      .display-mode-switcher__option[aria-selected='true'],
+      [data-floe-mobile-tab][aria-selected='true'],
+      [data-floe-interactive='row'][data-selected='true'],
+      .floe-theme-picker__presets > [aria-checked='true']
+    ) {
+      --floe-selected-ink: var(--primary-foreground);
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      transition: none;
+    }
+    & .floe-theme-picker__presets > [aria-checked='true'] .floe-theme-picker__check {
+      color: var(--primary);
+      background: var(--primary-foreground);
+    }
+    & [data-floe-bar-key]:is([aria-pressed='true'], [aria-expanded='true']) {
+      --floe-state-selected-strong: var(--primary);
+      --activity-bar-foreground-active: var(--primary-foreground);
+    }
+    & [data-floe-surface-part='choice'][data-floe-choice-variant]:has([data-floe-choice-input]:focus-visible),
+    & [data-floe-choice-input]:focus-visible + :is([data-floe-surface-part='indicator'], [data-floe-surface-part='switch-track']),
+    & [data-floe-surface-part='action']:focus-visible:not([data-floe-input-surface] *) {
+      outline: 2px solid var(--ring);
+      outline-offset: 3px;
+    }
+    & [data-floe-floating-window-titlebar] button:focus-visible:not([data-floe-input-surface] *),
+    & [data-floe-surface-part='tab'] > button:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: -3px;
+      box-shadow: none;
+    }
+  }
 }
 @media (forced-colors: active) {
+  :root [data-floe-surface-part='page'][aria-current='page'],
+  :root [data-floe-step-state='current'],
+  :root [data-floe-surface-part='tab'][aria-selected='true'],
+  :root [data-floe-mobile-tab][aria-selected='true'],
   .floe-segmented-control__item[aria-checked='true'],
   [data-floe-choice-variant='button'][data-floe-selected='true'] {
     forced-color-adjust: none;
@@ -695,14 +811,6 @@
   }
 }
 
-:root:is([data-floe-theme-features~='high-contrast'],[data-floe-shell-theme='hc-light']:where(:not([data-floe-theme-features])))
-  [data-floe-surface-part='choice']:has([data-floe-choice-input]:focus-visible),
-:root:is([data-floe-theme-features~='high-contrast'],[data-floe-shell-theme='hc-light']:where(:not([data-floe-theme-features])))
-  [data-floe-choice-input]:focus-visible
-  + :is([data-floe-surface-part='indicator'], [data-floe-surface-part='switch-track']) {
-  outline: 2px solid var(--ring);
-  outline-offset: 3px;
-}
 @media (forced-colors: active) {
     [data-floe-surface-part='choice']:has([data-floe-choice-input]:focus-visible),
     [data-floe-choice-input]:focus-visible
@@ -718,7 +826,8 @@
   outline: none;
 }
 [data-floe-surface-part='tab']:focus-visible {
-  box-shadow: inset 0 0 0 1.5px var(--ring), var(--floe-surface-decoration);
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px currentColor;
 }
 [data-floe-surface-part='tab'][data-floe-tab-motion] {
   transform: translate3d(var(--floe-tab-offset, 0px), 0, 0);
@@ -727,6 +836,7 @@
 }
 [data-floe-surface-part='tab'][data-floe-tab-motion='dragging'] {
   z-index: 2;
+  outline: none;
   cursor: grabbing;
   transition: none;
   background-color: var(--card);
@@ -742,7 +852,7 @@
   [data-floe-surface-part='tab'][data-floe-tab-motion] { transition: none; }
 }
 @media (forced-colors: active) {
-  [data-floe-surface-part='tab']:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+  :root [data-floe-surface-part='tab']:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
   [data-floe-surface-part='tab'][data-floe-tab-motion='dragging'] { border-color: Highlight; }
 }
 

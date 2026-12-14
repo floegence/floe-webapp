@@ -160,7 +160,7 @@ export function FormField(props: FormFieldProps) {
 
   return (
     <FormFieldContext.Provider value={contextValue}>
-      <div class={cn('space-y-1.5', local.class)} data-field={local.name} {...rest}>
+      <div class={cn('min-w-0 space-y-[var(--floe-gap-control)]', local.class)} data-field={local.name} {...rest}>
         {local.children}
         <Show when={local.description}><p id={`${id()}-helper`} class="text-caption text-muted-foreground">{local.description}</p></Show>
       </div>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { builtInShellThemePresets } from '../src/styles/themes';
+import { oklab } from '../src/styles/themes/progressTokens';
 
 type Rgb = readonly [number, number, number];
 
@@ -29,6 +30,61 @@ function contrastRatio(first: string, second: string): number {
 }
 
 describe('shell theme accessibility', () => {
+  it.each(['light', 'dark'] as const)('provides a complete high contrast %s workspace', mode => {
+    const preset = builtInShellThemePresets.find(item => item.name === `hc-${mode}`)!;
+    expect(preset.mode).toBe(mode);
+    expect(preset.features).toContain('high-contrast');
+    const tokens = preset.semanticTokens!;
+    for (const surface of ['--background', '--card', '--sidebar', '--muted', '--activity-bar'] as const) {
+      for (const ink of ['--foreground', '--muted-foreground', '--primary', '--ring', '--info', '--success', '--warning', '--error'] as const) {
+        expect(contrastRatio(tokens[ink]!, tokens[surface]!), `${ink} on ${surface}`).toBeGreaterThanOrEqual(7);
+      }
+      for (const edge of ['--border', '--input'] as const) {
+        expect(contrastRatio(tokens[edge]!, tokens[surface]!), `${edge} on ${surface}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+    for (const [ink, fill] of [
+      ['--primary-foreground', '--primary'], ['--selection-fg', '--selection-bg'],
+      ['--selection-code-fg', '--selection-code-bg'], ['--selection-on-primary-fg', '--selection-on-primary-bg'],
+      ['--terminal-foreground', '--terminal-background'], ['--sidebar-accent-foreground', '--sidebar-accent'],
+    ] as const) expect(contrastRatio(tokens[ink]!, tokens[fill]!), ink).toBeGreaterThanOrEqual(7);
+    for (const rule of preset.monaco![mode]!.rules) {
+      expect(contrastRatio(rule.foreground, tokens['--background']!), rule.token).toBeGreaterThanOrEqual(7);
+    }
+    expect(contrastRatio(tokens['--ring']!, tokens['--input']!)).toBeGreaterThanOrEqual(3);
+    expect(tokens['--floe-window-shadow']).toBe('none');
+  });
+
+  it.each(builtInShellThemePresets)('$name separates location, action and focus on their own surfaces', preset => {
+    const tokens = preset.semanticTokens!;
+    expect(tokens['--activity-bar']).not.toEqual(tokens['--sidebar']);
+    expect(tokens['--ring']).not.toEqual(tokens['--primary']);
+    expect(contrastRatio(tokens['--sidebar-accent-foreground']!, tokens['--sidebar-accent']!)).toBeGreaterThanOrEqual(4.5);
+    for (const ink of ['--activity-bar-foreground-active', '--activity-bar-foreground'] as const) {
+      expect(contrastRatio(tokens[ink]!, tokens['--activity-bar']!), ink).toBeGreaterThanOrEqual(3);
+    }
+    for (const surface of ['--background', '--card', '--sidebar'] as const) {
+      expect(contrastRatio(tokens['--ring']!, tokens[surface]!), surface).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it.each(builtInShellThemePresets)('$name keeps every pair of chart series distinguishable', preset => {
+    const colors = preset.preview!.colors;
+    const tokens = preset.semanticTokens!;
+    for (const [index, color] of colors.entries()) {
+      for (const surface of ['--background', '--card'] as const) {
+        const monitor = preset.mode === 'dark' && [1, 3, 4].includes(index);
+        expect(contrastRatio(color, tokens[surface]!), `${color} on ${surface}`).toBeGreaterThanOrEqual(monitor ? 4.5 : 3);
+      }
+      const channels = oklab(parseHex(color));
+      for (const other of colors.slice(0, index)) {
+        const previous = oklab(parseHex(other));
+        const distance = Math.hypot(...channels.map((value, channel) => value - previous[channel]));
+        expect(distance, `${color} and ${other}`).toBeGreaterThanOrEqual(0.08);
+      }
+    }
+  });
+
   it('keeps Porcelain Dark achromatic with strong reading contrast and distinct surface levels', () => {
     const tokens = builtInShellThemePresets.find((preset) => preset.name === 'porcelain-dark')!.semanticTokens!;
     for (const role of ['--background', '--card', '--sidebar', '--muted', '--primary', '--foreground', '--muted-foreground']) {

@@ -13,7 +13,7 @@ try {
   const { page } = await openFixture(runtime.browser, runtime.baseURL, version);
   // Measure resting/focused endpoint colors without sampling the transition between them.
   await page.addStyleTag({ content: 'input { transition: none !important; }' });
-  const themes = await page.evaluate(() => window.surfaceFixture.themes.map(({ name, mode }) => ({ name, mode })));
+  const themes = await page.evaluate(() => window.surfaceFixture.themes.map(({ name, mode, features }) => ({ name, mode, highContrast: features?.includes('high-contrast') ?? false })));
   {
     for (const theme of themes) {
       const surface = 'soft-neumorphic';
@@ -45,6 +45,9 @@ try {
         const focusedBackground = getComputedStyle(input).backgroundColor;
         input.blur();
         return {
+          highContrast: document.documentElement.getAttribute('data-floe-theme-features')?.split(' ').includes('high-contrast') ?? false,
+          focusChange: contrast(idleBorder, focusedBorder),
+          edgeOnCard: contrast(idleBorder, card.backgroundColor),
           focusedInputContrast: contrast(focusedBorder, focusedBackground),
           inputContrast: contrast(idleBorder, field.backgroundColor),
           placeholderContrast: contrast(getComputedStyle(input, '::placeholder').color, field.backgroundColor),
@@ -54,15 +57,12 @@ try {
         };
       });
       const failures = [];
-      // A field's resting edge is measured against its own fill, the pair that
-      // decides whether a boundary is visible at all. Every preset is held to
-      // the quiet band the design language specifies (see --floe-field-edge):
-      // below 1.25 the edge is indistinguishable from the well, and at 2:1 it
-      // reads as the box the language removed. The band is not a relaxation of
-      // a focus requirement: a labelled text field is what WCAG 1.4.11 excepts
-      // from a hit-area boundary, and the focus assertion below still holds
-      // every preset to 3:1.
-      if (sample.inputContrast < 1.25 || sample.inputContrast >= 2) {
+      if (sample.highContrast !== theme.highContrast) failures.push('incorrect high contrast capability');
+      if (theme.highContrast) {
+        if (Math.min(sample.inputContrast, sample.edgeOnCard) < 3) failures.push('resting field boundary < 3:1');
+        if (sample.focusChange < 3) failures.push('resting to focused boundary < 3:1');
+        if (Math.min(sample.textContrast, sample.placeholderContrast, sample.focusedInputContrast) < 7) failures.push('high contrast reading or focus < 7:1');
+      } else if (sample.inputContrast < 1.25 || sample.inputContrast >= 2) {
         failures.push('idle field edge outside quiet 1.25–2:1 range');
       }
       if (sample.focusedInputContrast < 3) failures.push('focused field boundary < 3:1');

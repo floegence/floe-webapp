@@ -65,18 +65,12 @@ export function ShowcaseSidebar(props: ShowcaseSidebarProps) {
       {/* Identity: the top bar already carries the brand mark, so this band
        * names the product in type only. Two marks side by side read as two
        * products. */}
-      <div class="flex shrink-0 flex-col justify-center border-b border-sidebar-border px-3 py-3">
-        <div class="min-w-0">
-          <div class="truncate text-[length:var(--floe-type-control)] font-semibold leading-tight">
-            Floe Webapp
-          </div>
-          <div class="truncate text-caption text-[var(--floe-ink-quiet)]">
-            {SHOWCASE_COMPONENTS.length} components · one shell
-          </div>
-        </div>
+      <div class="flex shrink-0 items-center justify-between gap-2 px-5 pt-5 pb-1.5">
+        <div class="truncate text-[length:var(--floe-type-heading-sm)] font-semibold tracking-tight">Floe Webapp</div>
+        <span class="text-caption text-[var(--floe-ink-quiet)]">{SHOWCASE_COMPONENTS.length} components</span>
       </div>
 
-      <div class="min-h-0 flex-1 overflow-auto overscroll-contain">
+      <div class="min-h-0 flex-1 overflow-auto overscroll-contain scroll-pt-14">
         <SidebarContent>
           {/* Orientation: three destinations, not components. */}
           <SidebarItemList>
@@ -93,7 +87,7 @@ export function ShowcaseSidebar(props: ShowcaseSidebarProps) {
             </For>
           </SidebarItemList>
 
-          <div class="px-1">
+          <div class="sticky top-0 z-10 bg-sidebar py-1">
             <Input
               size="sm"
               type="search"
@@ -102,6 +96,11 @@ export function ShowcaseSidebar(props: ShowcaseSidebarProps) {
               leftIcon={<Search class="h-3.5 w-3.5" />}
               value={query()}
               onInput={(event) => setQuery(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.isComposing || event.key !== 'Enter' || !query().trim()) return;
+                const match = groups()[0]?.items[0];
+                if (match) props.onSelectSection(match.id);
+              }}
             />
           </div>
 
@@ -132,7 +131,7 @@ export function ShowcaseSidebar(props: ShowcaseSidebarProps) {
           </For>
 
           <Show when={query().trim() && groups().length === 0}>
-            <p class="px-2.5 py-4 text-caption leading-relaxed text-[var(--floe-ink-quiet)]">
+            <p role="status" class="px-2.5 py-4 text-xs leading-relaxed text-[var(--floe-ink-quiet)] [overflow-wrap:anywhere]">
               No component matches “{query().trim()}”. Try a group name, such as Inputs or Overlays.
             </p>
           </Show>

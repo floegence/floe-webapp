@@ -60,11 +60,7 @@ export function ScenariosPage(props: {
   return (
     <ShowcaseFrame class="scenario-page">
       <header class="scenario-intro">
-        <h1>Floe in practice.</h1>
-        <p>
-          Thoughtful workflows, built with Floe. Explore a workspace, edit a file, or prepare your
-          next release.
-        </p>
+        <h1>Scenarios</h1>
       </header>
       <Tabs
         ariaLabel="Scenario navigation"

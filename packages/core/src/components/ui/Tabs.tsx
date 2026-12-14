@@ -291,14 +291,17 @@ export function Tabs(props: TabsProps) {
     'class',
   ]);
 
-  const indicatorMode = () => local.features?.indicator?.mode ?? 'activeBorder';
+  const indicatorMode = () => {
+    const indicator = local.features?.indicator;
+    return indicator?.mode ?? (indicator ? 'activeBorder' : 'none');
+  };
   const indicatorThickness = () =>
     normalizeIndicatorThickness(local.features?.indicator?.thicknessPx);
   const indicatorColorToken = () => local.features?.indicator?.colorToken ?? 'primary';
   const indicatorAnimated = () => local.features?.indicator?.animated ?? true;
-  const showContainerBorder = () => local.features?.containerBorder ?? true;
+  const showContainerBorder = () => local.features?.containerBorder ?? false;
   const scrollButtonsMode = () => local.features?.scrollButtons ?? 'auto';
-  const closeDangerHover = () => local.features?.closeButton?.dangerHover ?? true;
+  const closeDangerHover = () => local.features?.closeButton?.dangerHover ?? false;
   const defaultClosable = () =>
     local.features?.closeButton?.enabledByDefault ?? local.closable ?? false;
   const showAddButton = () => local.features?.addButton?.enabled ?? local.showAdd ?? false;
@@ -308,6 +311,9 @@ export function Tabs(props: TabsProps) {
 
   // Refs for scroll container
   let scrollContainerRef: HTMLDivElement | undefined;
+  let previousButton: HTMLButtonElement | undefined;
+  let nextButton: HTMLButtonElement | undefined;
+  let addButton: HTMLButtonElement | undefined;
 
   // Optional view activation support (KeepAliveStack). When available, only
   // measure/observe layout while the view is active to avoid forced reflow
@@ -422,10 +428,11 @@ export function Tabs(props: TabsProps) {
   const updateScrollState = () => {
     if (!scrollContainerRef) return;
     const { scrollLeft, scrollWidth, clientWidth } = scrollContainerRef;
-    const overflow = scrollWidth > clientWidth;
+    const arrowWidth = (previousButton?.offsetWidth ?? 0) + (nextButton?.offsetWidth ?? 0);
+    const overflow = scrollWidth > clientWidth + arrowWidth;
     setHasOverflow(overflow);
-    setCanScrollLeft(scrollLeft > 0);
-    setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 1);
+    setCanScrollLeft(overflow && scrollLeft > 0);
+    setCanScrollRight(overflow && scrollLeft + clientWidth < scrollWidth - 1);
   };
 
   // High-frequency scroll/resize → coalesce and defer after paint to keep UI responsive.
@@ -440,14 +447,10 @@ export function Tabs(props: TabsProps) {
   };
 
   // Scroll handlers
-  const scrollLeft = () => {
+  const scrollBy = (left: number) => {
     if (!scrollContainerRef) return;
-    scrollContainerRef.scrollBy({ left: -150, behavior: 'smooth' });
-  };
-
-  const scrollRight = () => {
-    if (!scrollContainerRef) return;
-    scrollContainerRef.scrollBy({ left: 150, behavior: 'smooth' });
+    const reduceMotion = scrollContainerRef.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    scrollContainerRef.scrollBy({ left, behavior: reduceMotion ? 'instant' : 'smooth' });
   };
 
   // Setup scroll listener
@@ -547,6 +550,7 @@ export function Tabs(props: TabsProps) {
       const target = local.items.find(item => item.id === currentActiveId())
         ?? local.items[Math.min(index, local.items.length - 1)];
       if (target) tabEls.get(target.id)?.focus({ preventScroll: true });
+      else if (showAddButton()) addButton?.focus({ preventScroll: true });
     }
   };
   const handleClose = (e: MouseEvent, id: string) => {
@@ -565,11 +569,8 @@ export function Tabs(props: TabsProps) {
 
   // Styles for tab items
   const getTabStyles = (isCurrentActive: boolean, disabled?: boolean) => {
-    /* Every recipe below comes from language.css: the rail supplies the well,
-     * the selected face is the surface layer's job, and movement uses the one
-     * motion family. The component only chooses which primitive applies. */
     const base = cn(
-      'relative inline-flex items-center gap-1.5 whitespace-nowrap select-none',
+      'relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap select-none',
       'text-[length:var(--floe-type-control)] leading-[var(--floe-line-control)]'
     );
     const cursor = disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer';
@@ -591,15 +592,10 @@ export function Tabs(props: TabsProps) {
       base,
       cursor,
       sizeStyles[local.size ?? 'md'],
-      'rounded-control',
-      'border',
-      /* The selected face is painted by the surface layer (`data-floe-surface`
-       * plus `aria-selected`), which keeps the fill, hairline and first
-       * elevation step identical to every other selected control. */
+      'rounded-control border border-transparent',
       isCurrentActive
         ? cn(activeIndicatorClass(), 'text-foreground', local.slotClassNames?.tabActive)
-        : cn('border-transparent text-[var(--floe-ink-soft)]', local.slotClassNames?.tabInactive),
-      disabled && 'opacity-50',
+        : cn('text-[var(--floe-ink-soft)]', local.slotClassNames?.tabInactive),
       local.slotClassNames?.tab
     );
   };
@@ -607,12 +603,7 @@ export function Tabs(props: TabsProps) {
   return (
     <div
       class={cn(
-        /* One strip, one baseline: the rail, the scroll buttons and the add
-         * button all take their height from the row, so nothing floats above
-         * the rule. The rail's fill is carried onto those trailing controls,
-         * otherwise the band stops short and leaves a notch beside the last
-         * control. */
-        'relative flex items-stretch',
+        'relative flex min-w-0 items-stretch',
         local.size === 'sm'
           ? 'min-h-[var(--floe-control-height-sm)]'
           : 'min-h-[var(--floe-control-height-md)]',
@@ -625,13 +616,14 @@ export function Tabs(props: TabsProps) {
       {/* Left scroll button - always present when overflow, but invisible when can't scroll */}
       <Show when={shouldRenderScrollButtons()}>
         <button
+          ref={previousButton}
           type="button"
-          onClick={scrollLeft}
+          onClick={() => scrollBy(-150)}
           disabled={!canScrollLeft()}
           data-floe-interactive="icon"
           class={cn(
             'flex-shrink-0 flex items-center justify-center',
-            'w-6 rounded-control cursor-pointer bg-[var(--floe-well)] border border-[var(--floe-line)]',
+            'w-6 rounded-control cursor-pointer',
             'transition-opacity duration-[var(--floe-duration-fast)] ease-[var(--floe-ease-out)]',
             canScrollLeft()
               ? 'text-[var(--floe-ink-quiet)] hover:bg-[var(--floe-state-hover)] opacity-100'
@@ -655,7 +647,7 @@ export function Tabs(props: TabsProps) {
           local.slotClassNames?.scrollContainer
         )}
         role="tablist"
-        data-floe-surface="inset"
+        data-floe-surface="flat"
         data-floe-surface-part="tab-rail"
         /* A half-visible tab reads as a rendering fault. The rail fades toward
          * whichever edge still has more content behind it, so the cut is a
@@ -710,7 +702,7 @@ export function Tabs(props: TabsProps) {
                 id={item().domId}
                 aria-controls={item().panelId}
                 title={item().title}
-                data-floe-surface={isCurrentActive() ? 'raised' : 'flat'}
+                data-floe-surface="flat"
                 data-floe-surface-part="tab"
                 data-floe-interactive="item"
                 aria-selected={isCurrentActive()}
@@ -740,12 +732,12 @@ export function Tabs(props: TabsProps) {
                 {/* Tab label */}
                 <span class="min-w-0 truncate max-w-32">{item().label}</span>
 
-                {/* Close button - show red background only on hover */}
                 <Show when={isClosable() && !item().disabled}>
                   <button
                     type="button"
                     onClick={(e) => handleClose(e, item().id)}
                     data-floe-interactive="icon"
+                    data-tone={closeDangerHover() ? 'danger' : undefined}
                     class={cn(
                       'flex-shrink-0 flex items-center justify-center',
                       'w-5 h-5 rounded-control cursor-pointer',
@@ -770,6 +762,7 @@ export function Tabs(props: TabsProps) {
       {/* Add button - fixed outside scroll container */}
       <Show when={showAddButton()}>
         <button
+          ref={addButton}
           type="button"
           onClick={() => {
             const onAdd = local.onAdd;
@@ -779,7 +772,7 @@ export function Tabs(props: TabsProps) {
           data-floe-interactive="icon"
           class={cn(
             'flex-shrink-0 flex items-center justify-center',
-            'rounded-control cursor-pointer bg-[var(--floe-well)] border border-[var(--floe-line)]',
+            'rounded-control cursor-pointer',
             'text-[var(--floe-ink-quiet)] hover:bg-[var(--floe-state-hover)] hover:text-foreground',
             local.size === 'sm' ? 'w-7' : 'w-8',
             local.slotClassNames?.addButton
@@ -793,13 +786,14 @@ export function Tabs(props: TabsProps) {
       {/* Right scroll button - always present when overflow, but invisible when can't scroll */}
       <Show when={shouldRenderScrollButtons()}>
         <button
+          ref={nextButton}
           type="button"
-          onClick={scrollRight}
+          onClick={() => scrollBy(150)}
           disabled={!canScrollRight()}
           data-floe-interactive="icon"
           class={cn(
             'flex-shrink-0 flex items-center justify-center',
-            'w-6 rounded-control cursor-pointer bg-[var(--floe-well)] border border-[var(--floe-line)]',
+            'w-6 rounded-control cursor-pointer',
             'transition-opacity duration-[var(--floe-duration-fast)] ease-[var(--floe-ease-out)]',
             canScrollRight()
               ? 'text-[var(--floe-ink-quiet)] hover:bg-[var(--floe-state-hover)] opacity-100'

@@ -117,7 +117,9 @@ try {
         await page.getByRole('textbox', { name: 'Retained deployment note' }).inputValue(),
         'Retain me'
       );
-      await page.getByRole('button', { name: 'Toggle direction', exact: true }).click();
+      const direction = page.getByRole('button', { name: 'Toggle direction', exact: true });
+      await direction.click();
+      assert.equal(await direction.getAttribute('aria-pressed'), 'true');
       assert.equal(await environment.evaluate((node) => getComputedStyle(node).direction), 'rtl');
       assert.equal(await page.getByRole('combobox',{name:'Default choice',exact:true}).textContent(),'Use default');
       const asyncInput = page.getByLabel('Async field', { exact: true });
@@ -199,7 +201,8 @@ try {
       await toggleError.click();
       await page.emulateMedia({reducedMotion:'reduce',colorScheme:'dark'});
       await page.evaluate(() => {document.documentElement.classList.add('dark');document.documentElement.dataset.floeShellTheme='porcelain-dark';});
-      await page.waitForFunction(() => getComputedStyle(document.querySelector('button')).color === 'rgb(242, 241, 238)');
+      await page.waitForFunction((button) => getComputedStyle(button).color === 'rgb(242, 241, 238)', await toggleLoading.elementHandle());
+      assert.equal(await direction.evaluate((button) => getComputedStyle(button).backgroundColor), 'rgb(232, 231, 227)');
       assert.deepEqual(await page.evaluate(async () => (await window.axe.run(document.body,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(item=>({id:item.id,nodes:item.nodes.map(node=>({target:node.target,summary:node.failureSummary}))}))),[],name+' dark accessibility');
       assert.deepEqual(errors, [], name + ' console errors');
       console.log(

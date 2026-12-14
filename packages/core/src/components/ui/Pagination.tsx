@@ -1,6 +1,7 @@
-import { splitProps, type JSX, For, Show, Match, Switch, createMemo } from 'solid-js';
+import { splitProps, type JSX, For, Show, Match, Switch, createMemo, createSignal } from 'solid-js';
 import { cn } from '../../utils/cn';
 import { useFloeLocale } from '../../context/LocaleContext';
+import { useResizeObserver } from '../../hooks/useResizeObserver';
 
 export type PaginationSize = 'sm' | 'md' | 'lg';
 export type PaginationVariant = 'default' | 'simple' | 'minimal';
@@ -162,9 +163,17 @@ export function Pagination(props: PaginationProps) {
   const siblingCount = () => local.siblingCount ?? 1;
   const styles = () => sizeStyles[size()];
 
-  const pageNumbers = createMemo(() =>
-    generatePageNumbers(local.page, local.totalPages, siblingCount())
-  );
+  const [navigation, setNavigation] = createSignal<HTMLElement>();
+  const bounds = useResizeObserver(navigation, { preserveWhenHidden: true });
+  const pageNumbers = createMemo(() => {
+    const width = bounds()?.width ?? Infinity;
+    const slotWidth = { sm: 36, md: 40, lg: 44 }[size()];
+    const available = Math.floor(width / slotWidth) - (local.showFirstLast ? 4 : 2);
+    if (local.totalPages <= available) return generatePageNumbers(local.page, local.totalPages, siblingCount());
+    if (available < 5) return [local.page];
+    const siblings = Math.min(siblingCount(), Math.floor((available - 5) / 2));
+    return generatePageNumbers(local.page, local.totalPages, siblings);
+  });
 
   const canGoPrev = () => local.page > 1;
   const canGoNext = () => local.page < local.totalPages;
@@ -200,20 +209,19 @@ export function Pagination(props: PaginationProps) {
     return (
       <button
         type="button"
-        data-floe-surface={buttonProps.isActive ? 'inset' : 'raised'}
-        data-floe-surface-part="action"
+        data-floe-surface="flat"
+        data-floe-surface-part="page"
         aria-current={buttonProps.isActive ? 'page' : undefined}
         disabled={buttonProps.disabled || local.disabled}
         onClick={handleClick}
         aria-label={buttonProps.title ?? (buttonProps.page ? locale.t('page', { page: buttonProps.page }) : undefined)}
         title={buttonProps.title}
         class={cn(
-          'inline-flex items-center justify-center rounded-sm font-medium',
-          'transition-[background-color,border-color,color] duration-[var(--floe-duration-fast)] ease-[var(--floe-ease-out)] cursor-pointer',
+          'inline-flex items-center justify-center rounded-control border border-transparent font-medium tabular-nums cursor-pointer',
           styles().button,
           buttonProps.isActive
-            ? 'bg-[var(--floe-plane)] text-[var(--floe-ink)] border border-[var(--floe-accent-line)] shadow-[var(--floe-elevation-raised)]'
-            : 'bg-transparent text-[var(--floe-ink-soft)] border border-[var(--floe-line)] hover:border-[var(--floe-line-strong)] hover:bg-[var(--floe-state-hover)] hover:text-[var(--floe-ink)]',
+            ? 'bg-primary text-primary-foreground'
+            : 'bg-transparent text-[var(--floe-ink-soft)] enabled:hover:bg-[var(--floe-state-hover)] enabled:hover:text-foreground enabled:active:bg-[var(--floe-state-press)]',
           (buttonProps.disabled || local.disabled) && 'opacity-50 cursor-not-allowed'
         )}
       >
@@ -299,6 +307,7 @@ export function Pagination(props: PaginationProps) {
       {/* Default variant - full pagination with page numbers */}
       <Match when={variant() === 'default'}>
         <nav
+          ref={setNavigation}
           dir={locale.direction} aria-label={locale.t('pagination')}
           class={cn('flex flex-wrap items-center gap-4', local.class)}
           {...rest}
@@ -334,7 +343,7 @@ export function Pagination(props: PaginationProps) {
           </Show>
 
           {/* Main pagination controls */}
-          <div class="flex items-center gap-1">
+          <div class="flex max-w-full flex-wrap items-center gap-1">
             {/* First page button */}
             <Show when={local.showFirstLast}>
               <PageButton

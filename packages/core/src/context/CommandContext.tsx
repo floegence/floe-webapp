@@ -21,6 +21,7 @@ export interface CommandContextValue {
   // State
   isOpen: Accessor<boolean>;
   search: Accessor<string>;
+  searchPending?: Accessor<boolean>;
   commands: Accessor<Command[]>;
   filteredCommands: Accessor<Command[]>;
 
@@ -151,6 +152,7 @@ export function createCommandService(): CommandContextValue {
     // State
     isOpen,
     search,
+    searchPending: () => search().trim().toLowerCase() !== searchApplied(),
     commands,
     filteredCommands,
 

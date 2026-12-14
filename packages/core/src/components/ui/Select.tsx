@@ -490,7 +490,7 @@ function Choice(props: ChoiceProps) {
           <div
             ref={panel}
             class={cn(
-              'floe-floating-presence floe-floating-menu rounded-panel border border-[var(--floe-line)] bg-popover text-popover-foreground shadow-[var(--floe-elevation-float)] p-1',
+              'floe-floating-presence floe-floating-menu rounded-group border border-[var(--floe-line)] bg-popover text-popover-foreground shadow-[var(--floe-elevation-float)] p-1',
               props.popupClass
             )}
             data-floating-presence={presence.state()}
@@ -577,7 +577,7 @@ function Choice(props: ChoiceProps) {
                           onPointerMove={() => !option.disabled && setActive(index)}
                           onClick={() => select(option)}
                         >
-                          <span class="floe-select-option-check h-3.5 w-3.5 shrink-0">
+                          <span class="floe-select-option-check h-3.5 w-3.5 shrink-0 text-[var(--floe-selected-ink)]">
                             <Show when={props.values.includes(option.value)}>
                               <Check class="h-3.5 w-3.5" />
                             </Show>

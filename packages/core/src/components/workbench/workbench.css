@@ -360,7 +360,7 @@
     opacity: 0.55;
   }
 
-  :root:is([data-floe-theme-features~='high-contrast'],[data-floe-shell-theme='hc-light']:where(:not([data-floe-theme-features]))) .workbench-canvas__grid {
+  :is(:root, [data-floe-theme]):is([data-floe-theme-features~='high-contrast'], :where([data-floe-shell-theme='hc-light'], [data-floe-shell-theme='hc-dark']):not([data-floe-theme-features])) .workbench-canvas__grid {
     display: none;
   }
 

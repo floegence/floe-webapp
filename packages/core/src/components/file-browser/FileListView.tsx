@@ -888,6 +888,7 @@ function FileListItem(props: FileListItemProps) {
       }}
       type="button"
       data-file-list-row
+      aria-pressed={isSelected()}
       data-file-browser-item-id={props.item.id}
       data-file-browser-item-path={props.item.path}
       {...fileBrowserTouchTargetAttrs}
@@ -902,9 +903,10 @@ function FileListItem(props: FileListItemProps) {
         FILE_LIST_ROW_CLASS,
         'group cursor-pointer',
         'transition-[background-color,transform,opacity,box-shadow] duration-[var(--floe-duration-fast)] ease-out',
-        'hover:bg-[var(--floe-state-selected)]',
+        !isActiveDropTarget() && !isSelected() && 'hover:bg-[var(--floe-state-hover)]',
         'focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring',
-        isSelected() && 'bg-[var(--floe-state-selected)] text-accent-foreground',
+        isSelected() && 'bg-[var(--floe-state-selected)] text-foreground',
+        isSelected() && !isActiveDropTarget() && 'hover:bg-[var(--floe-state-selected-strong)]',
         // Drag state styling - being dragged items become translucent
         isBeingDragged() && 'opacity-40 scale-[0.98]',
         // Drop target styling - enhanced visual feedback

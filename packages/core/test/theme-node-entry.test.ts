@@ -10,7 +10,7 @@ describe('browser-neutral shell theme entrypoint', () => {
       light: 'classic-light',
       dark: 'classic-dark',
     });
-    expect(builtInShellThemePresets).toHaveLength(28);
+    expect(builtInShellThemePresets).toHaveLength(29);
     for (const preset of builtInShellThemePresets) {
       expect(preset.semanticTokens?.['--background'], preset.name).toBeTruthy();
       expect(preset.semanticTokens?.['--foreground'], preset.name).toBeTruthy();

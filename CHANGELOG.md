@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.108.0
+
+- Refine the built-in shell palettes and add High Contrast Dark. Both high-contrast modes use the same feature contract for controls, navigation, window activation and keyboard focus. Existing preset IDs and per-mode preferences are preserved.
+- Tabs use a filled selection by default. Explicit indicators remain available. Tab overflow, closing the last tab, compact window headers and reduced motion retain keyboard access.
+- Form fields keep consistent label spacing. Buttons, menus, choices, progress, file views and shell chrome share the updated visual roles. Inactive window titles avoid a WebKit cold-start crash.
+- The demo includes a live theme gallery and responsive workspace scenarios.
+
 ## 0.107.3
 
 - Notifications wrap long file paths within the available width and preserve line breaks and selectable text. Very long details scroll independently of the dismiss button.

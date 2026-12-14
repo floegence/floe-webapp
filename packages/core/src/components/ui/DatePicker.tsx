@@ -1,5 +1,6 @@
 import { createSignal, createUniqueId, onCleanup, onMount, Show } from 'solid-js';
 import { useFloeLocale } from '../../context/LocaleContext';
+import { Calendar as CalendarGlyph } from '../icons';
 import { useFormControl } from './formFieldContext';
 import { createControllableValue } from './controllable';
 import { Calendar } from './Calendar';
@@ -82,7 +83,7 @@ export function DatePicker(props: DatePickerProps) {
             aria-label={locale.t('chooseDate')}
             disabled={(props.disabled ?? field.disabled) || (props.readOnly ?? field.readOnly)}
           >
-            <span aria-hidden="true">▦</span>
+            <CalendarGlyph class="size-4" />
           </Button>
         )}
       >
@@ -136,7 +137,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
     uid = createUniqueId();
   return (
     <div class={'flex flex-wrap items-end gap-3 ' + (props.class ?? '')} dir={locale.direction}>
-      <div class="space-y-1 text-caption">
+      <div class="grid min-w-0 gap-[var(--floe-gap-control)] text-caption">
         <label for={uid + '-start'}>{props.startLabel ?? locale.t('startDate')}</label>
         <DatePicker
           id={uid + '-start'}
@@ -155,7 +156,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
           onChange={(start) => props.onChange({ ...props.value, start })}
         />
       </div>
-      <div class="space-y-1 text-caption">
+      <div class="grid min-w-0 gap-[var(--floe-gap-control)] text-caption">
         <label for={uid + '-end'}>{props.endLabel ?? locale.t('endDate')}</label>
         <DatePicker
           id={uid + '-end'}

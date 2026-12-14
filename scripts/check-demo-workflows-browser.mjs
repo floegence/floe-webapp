@@ -5,7 +5,7 @@ import { URL } from 'node:url';
 import { chromium } from 'playwright';
 
 const origin = process.env.FLOE_DEMO_URL ?? 'http://127.0.0.1:61340/';
-const output = '.cache/design-review/acceptance';
+const output = process.env.FLOEGENCE_TEST_REPORTS ?? '.cache/design-review/acceptance';
 mkdirSync(output, { recursive: true });
 const browser = await chromium.launch({
   executablePath:
@@ -67,11 +67,24 @@ try {
     assert.equal(await editor.inputValue(), '# Acceptance draft');
     await page.getByLabel('Simulate a save failure').focus();
     await page.keyboard.press('Space');
+    await save.scrollIntoViewIfNeeded();
+    const actionGeometry = () => save.evaluate((button) => {
+      const row = button.parentElement.parentElement;
+      const origin = row.getBoundingClientRect();
+      return [button, row.querySelector('[data-floe-status-indicator]'), row.firstElementChild].map((node) => {
+        const rect = node.getBoundingClientRect();
+        return [rect.x - origin.x, rect.y - origin.y, rect.width, rect.height];
+      });
+    });
+    const resting = await actionGeometry();
     await save.click();
+    assert.equal(await save.getAttribute('aria-busy'), 'true');
+    assert.deepEqual(await actionGeometry(), resting, 'save and neighbors are stable during work');
     await page.waitForFunction(() =>
       document.querySelector('[data-scenario="files"]').textContent.includes('Saved locally')
     );
-    await page.waitForTimeout(750);
+    await page.getByRole('button', { name: 'Save feedback' }).waitFor();
+    assert.deepEqual(await actionGeometry(), resting, 'save and neighbors are stable after work');
     await page.reload();
     await editor.waitFor();
     assert.equal(await editor.inputValue(), '# Acceptance draft');

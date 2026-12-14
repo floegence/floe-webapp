@@ -50,7 +50,7 @@ try {
           const label = [preset.name, material, width, result.text.slice(0, 20)].join('/');
           assert.deepEqual(result.color, result.expectedColor, label);
           assert.deepEqual(result.fill, result.expectedFill, label);
-          assert.ok(result.contrast >= (['hc-light', 'porcelain-light'].includes(preset.name) ? 7 : 4.5), label);
+          assert.ok(result.contrast >= (preset.features?.includes('high-contrast') || preset.name === 'porcelain-light' ? 7 : 4.5), label);
           assert.equal(result.weight, '500', label);
           assert.ok(result.scale >= 0.959, label);
           if (preset.name === 'porcelain-light') {

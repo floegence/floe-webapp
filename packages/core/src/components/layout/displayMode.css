@@ -17,11 +17,20 @@
   /* The switcher's geometry, fill and radius come from the shared rail and
    * raised surfaces; this file only keeps what is specific to the mode set. */
   .display-mode-switcher__icon {
-    width: 12px;
-    height: 12px;
+    width: 14px;
+    height: 14px;
   }
 
   .display-mode-switcher__label {
     line-height: 1;
+  }
+
+  @media (max-width: 459px) {
+    .display-mode-switcher__icon { display: none; }
+  }
+
+  @media (max-width: 374px) {
+    .display-mode-switcher__icon { display: block; }
+    .display-mode-switcher__label { display: none; }
   }
 }

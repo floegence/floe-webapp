@@ -312,7 +312,7 @@ describe('shell theme context', () => {
     expect(service?.resolvedTheme()).toBe('light');
     expect(service?.shellPreset()?.name).toBe('paper');
     expect(document.documentElement.dataset.floeShellTheme).toBe('paper');
-    expect(document.documentElement.style.getPropertyValue('--background')).toBe('#F5F1E8');
+    expect(document.documentElement.style.getPropertyValue('--background')).toBe('#F7F3EA');
     expect(document.documentElement.style.getPropertyValue('--chart-1')).toBe('#123456');
 
     service?.selectShellTheme('dark', 'forest');

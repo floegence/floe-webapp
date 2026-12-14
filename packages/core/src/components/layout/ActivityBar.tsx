@@ -235,10 +235,10 @@ function ActivityBarButton(props: ActivityBarButtonProps) {
         <span
           aria-hidden="true"
           class={cn(
-            'absolute inset-1 rounded-md',
+            'absolute inset-1.5 rounded-group',
             'transition-colors duration-[var(--floe-duration-fast)] ease-[var(--floe-ease-out)]',
             visuallyActive()
-              ? 'bg-[var(--floe-state-selected)]'
+              ? 'bg-[var(--floe-state-selected-strong)]'
               : 'bg-transparent group-hover/activity-item:bg-[var(--floe-state-hover)]'
           )}
         />

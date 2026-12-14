@@ -13,6 +13,7 @@
     "@floegence/floe-webapp-boot": "workspace:*",
     "@floegence/floe-webapp-core": "workspace:*",
     "@floegence/floe-webapp-protocol": "workspace:*",
+    "@fontsource-variable/inter": "5.2.8",
     "shiki": "^3.23.0",
     "solid-js": "^1.9.17",
     "solid-motionone": "^1.0.4",

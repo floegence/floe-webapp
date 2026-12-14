@@ -8,7 +8,7 @@ const baseItems: TabItem[] = [
 ];
 
 describe('Tabs composable features', () => {
-  it('should keep default active-border behavior', () => {
+  it('selects by tone without a marker or strip divider by default', () => {
     const html = renderToString(() => (
       <Tabs
         items={baseItems}
@@ -16,16 +16,22 @@ describe('Tabs composable features', () => {
       />
     ));
 
-    // The selected face is painted by the surface layer from
-    // `data-floe-surface` + `aria-selected`: a raised plane with a hairline,
-    // identical to every other selected control. The component contributes the
-    // indicator thickness and the ink; it never paints a colored block.
-    expect(html).toContain('after:h-0.5');
-    expect(html).not.toContain('border-b-2');
+    expect(html).not.toContain('after:content');
+    expect(html).not.toContain('border-b');
     expect(html).toContain('aria-selected="true"');
     expect(html).toContain('text-foreground');
     expect(html).not.toContain('border-primary');
     expect(html).not.toContain('text-foreground bg-background');
+  });
+
+  it('keeps explicit host markers and dividers independent of tab layout', () => {
+    const html = renderToString(() => (
+      <Tabs items={baseItems} activeId="tab1"
+        features={{ indicator: { mode: 'activeBorder', thicknessPx: 3 }, containerBorder: true }} />
+    ));
+    expect(html).toContain('after:h-[3px]');
+    expect(html).toContain('border-b ');
+    expect(html).not.toContain('border-b-[3px]');
   });
 
   it('should hide active border when indicator.mode is none', () => {

@@ -66,6 +66,21 @@ export function DisplayModeSwitcher(props: DisplayModeSwitcherProps) {
   let railRef: HTMLDivElement | undefined;
   const optionEls = new Map<DisplayMode, HTMLButtonElement>();
 
+  const moveFocus = (event: KeyboardEvent, index: number) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const last = MODES.length - 1;
+    let target: number;
+    switch (event.key) {
+      case 'Home': target = 0; break;
+      case 'End': target = last; break;
+      case 'ArrowLeft': target = index === 0 ? last : index - 1; break;
+      case 'ArrowRight': target = index === last ? 0 : index + 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    optionEls.get(MODES[target].id)?.focus();
+  };
+
   const [pill, setPill] = createSignal<PillGeometry>(HIDDEN_PILL);
   /* The first measurement paints the pill where it belongs. Transitions only
    * arm after that frame, otherwise the control would slide in from x: 0 on
@@ -154,7 +169,7 @@ export function DisplayModeSwitcher(props: DisplayModeSwitcherProps) {
       class={cn(
         'display-mode-switcher relative inline-flex items-stretch',
         'h-[var(--floe-control-height-sm)] rounded-control border border-[var(--floe-line)] p-0.5',
-        'text-[length:var(--floe-type-caption)] leading-[var(--floe-line-control)]',
+        'text-[length:var(--floe-type-supporting)] font-medium leading-[var(--floe-line-control)]',
         props.class
       )}
     >
@@ -173,7 +188,7 @@ export function DisplayModeSwitcher(props: DisplayModeSwitcherProps) {
         />
       ) : null}
       <For each={MODES}>
-        {(option) => {
+        {(option, index) => {
           const Icon = option.icon;
           const isActive = () => props.mode === option.id;
           return (
@@ -184,12 +199,14 @@ export function DisplayModeSwitcher(props: DisplayModeSwitcherProps) {
               }}
               type="button"
               role="tab"
+              aria-label={option.label}
               aria-selected={isActive()}
               tabIndex={isActive() ? 0 : -1}
+              onKeyDown={(event) => moveFocus(event, index())}
               onClick={() => props.onChange(option.id)}
               class={cn(
                 'display-mode-switcher__option relative z-10 inline-flex cursor-pointer items-center',
-                'gap-1.5 rounded-sm px-2',
+                'gap-1.5 rounded-sm px-2.5',
                 'transition-colors duration-[var(--floe-duration-fast)] ease-[var(--floe-ease-out)]',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--floe-plane)]',
                 isActive()
@@ -197,7 +214,7 @@ export function DisplayModeSwitcher(props: DisplayModeSwitcherProps) {
                   : 'text-[var(--floe-ink-soft)] hover:text-foreground'
               )}
             >
-              <Icon class="display-mode-switcher__icon h-3 w-3 shrink-0" />
+              <Icon class="display-mode-switcher__icon shrink-0" />
               <span class="display-mode-switcher__label whitespace-nowrap">{option.label}</span>
             </button>
           );

@@ -469,7 +469,7 @@ function Example() {
 export const tabsDoc: ComponentDoc = {
   name: 'Tabs',
   description:
-    'Tabbed navigation with composable features for indicator, add/close actions, and overflow controls.',
+    'Tabbed navigation with a quiet selected state and composable add/close, overflow, and marker behaviors.',
   props: [
     {
       name: 'items',
@@ -518,7 +518,7 @@ export const tabsDoc: ComponentDoc = {
     {
       name: 'features',
       type: 'TabsFeatures',
-      description: 'Composable behavior config for indicator/container border/overflow/add/close.',
+      description: 'Optional marker, divider and file actions. The selected tab uses a tint by default.',
     },
     {
       name: 'slotClassNames',
@@ -534,7 +534,7 @@ export const tabsDoc: ComponentDoc = {
     ],
     bestPractices: [
       'Keep tab labels concise (1-2 words)',
-      'Use features + slotClassNames to compose visuals instead of forking components',
+      'Give each tab list a clear accessible name',
       'Limit visible tabs to avoid overwhelming users',
     ],
     avoid: [
@@ -545,33 +545,31 @@ export const tabsDoc: ComponentDoc = {
   },
   examples: [
     {
-      title: 'Composable Tabs with Slider Indicator',
-      code: `import { Tabs, TabPanel } from '@floegence/floe-webapp-core/full';
+      title: 'Connected tabs and panels',
+      code: `import { createSignal, For } from 'solid-js';
+import { Tabs, TabPanel } from '@floegence/floe-webapp-core/full';
 
 function Example() {
-  const [active, setActive] = createSignal('tab1');
+  const [active, setActive] = createSignal('overview');
+  const items = [
+    { id: 'overview', label: 'Overview', content: '12 projects' },
+    { id: 'reports', label: 'Reports', content: '4 scheduled reports' },
+  ].map(item => ({ ...item, domId: 'tab-' + item.id, panelId: 'panel-' + item.id }));
 
   return (
     <>
       <Tabs
-        items={[
-          { id: 'tab1', label: 'Overview' },
-          { id: 'tab2', label: 'Settings' },
-          { id: 'tab3', label: 'Advanced' },
-        ]}
+        ariaLabel="Workspace"
+        items={items}
         activeId={active()}
         onChange={setActive}
-        onClose={(id) => console.log('close', id)}
-        onAdd={() => console.log('add')}
-        features={{
-          indicator: { mode: 'slider', thicknessPx: 2 },
-          closeButton: { enabledByDefault: true, dangerHover: true },
-          addButton: { enabled: true },
-        }}
       />
-      <TabPanel active={active() === 'tab1'}>
-        Overview content
-      </TabPanel>
+      <For each={items}>{item => (
+        <TabPanel keepMounted active={active() === item.id}
+          id={item.panelId} labelledBy={item.domId}>
+          {item.content}
+        </TabPanel>
+      )}</For>
     </>
   );
 }`,

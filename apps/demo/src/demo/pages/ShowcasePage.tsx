@@ -1,5 +1,6 @@
 import { BusinessControlsDemo } from '../components/BusinessControlsDemo';
 import { SurfaceComponentGallery } from '../components/SurfaceComponentGallery';
+import { ThemeGallery } from '../components/ThemeGallery';
 import { For, Show, createMemo, createSignal, type JSX } from 'solid-js';
 import {
   PropsTable,
@@ -305,6 +306,21 @@ export interface ShowcasePageProps {
   onSelectSection: (id: string) => void;
 }
 
+function demoValue<Value extends string | number | string[]>(initialValue: Value) {
+  const [value, setValue] = createSignal<Value>(initialValue);
+  return { get value() { return value(); }, onChange: (next: Value) => setValue(() => next) };
+}
+
+function demoToggle(initialValue: boolean) {
+  const [checked, setChecked] = createSignal(initialValue);
+  return { get checked() { return checked(); }, onChange: setChecked };
+}
+
+function demoPage(initialPage: number) {
+  const [page, setPage] = createSignal(initialPage);
+  return { get page() { return page(); }, onChange: setPage };
+}
+
 function SectionHeader(props: {
   id: string;
   title: string;
@@ -314,20 +330,18 @@ function SectionHeader(props: {
   return (
     <header
       id={props.id}
-      class="flex scroll-mt-4 flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-[var(--floe-line-quiet)] pb-3"
+      class="grid scroll-mt-4 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1"
     >
-      <div class="min-w-0 space-y-1">
-        <h1 class="text-lg font-semibold leading-tight tracking-[var(--floe-tracking-tight)]">
+        <h1 class="min-w-0 text-lg font-semibold leading-tight [overflow-wrap:anywhere]">
           {props.title}
         </h1>
-        <Show when={props.description}>
-          <p class="max-w-[68ch] text-caption leading-[var(--floe-line-caption)] text-[var(--floe-ink-soft)]">
-            {props.description}
-          </p>
-        </Show>
-      </div>
       <Show when={props.actions}>
-        <div class="flex shrink-0 items-center gap-2">{props.actions}</div>
+        <div class="flex flex-wrap items-center justify-end gap-2">{props.actions}</div>
+      </Show>
+      <Show when={props.description}>
+        <p class="col-span-full max-w-[68ch] text-sm text-[var(--floe-ink-soft)]">
+          {props.description}
+        </p>
       </Show>
     </header>
   );
@@ -937,8 +951,9 @@ export function ShowcasePage(props: ShowcasePageProps) {
   const [singleCheckbox, setSingleCheckbox] = createSignal(false);
 
   // Pagination demo state
-  const [currentPage, setCurrentPage] = createSignal(1);
+  const [resultsPage, setResultsPage] = createSignal(1);
   const [pageSize, setPageSize] = createSignal(10);
+  const [stepIndex, setStepIndex] = createSignal(1);
 
   // Progress demo state
   const [progressValue, setProgressValue] = createSignal(65);
@@ -1011,8 +1026,23 @@ export function ShowcasePage(props: ShowcasePageProps) {
   ];
 
   // Tabs demo state
-  const [basicTabsActive, setBasicTabsActive] = createSignal('tab1');
+  const [basicTabsActive, setBasicTabsActive] = createSignal('overview');
   const [cardTabsActive, setCardTabsActive] = createSignal('home');
+  const [projectFilter, setProjectFilter] = createSignal('all');
+  const summaries = [
+    { id: 'overview', label: 'Overview', metrics: [['Projects', '12'], ['Environments', '24'], ['Members', '8']] },
+    { id: 'analytics', label: 'Analytics', metrics: [['Builds', '156'], ['Pass rate', '98.7%'], ['Median time', '42s']] },
+    { id: 'reports', label: 'Reports', metrics: [['Published', '36'], ['Scheduled', '4'], ['Drafts', '2']] },
+  ];
+  const summaryTabs = [
+    ...summaries.map(({ id, label }) => ({ id, label, domId: `summary-${id}`, panelId: `metrics-${id}` })),
+    { id: 'disabled', label: 'Disabled', disabled: true },
+  ];
+  const filePreviews = new Map([
+    ['file1', "import { App } from './App';\nexport default App;"],
+    ['file2', 'export function App() {\n  return <main>Workspace</main>;\n}'],
+    ['file3', 'main {\n  display: grid;\n}'],
+  ]);
   const [dynamicTabs, setDynamicTabs] = createSignal<TabItem[]>([
     { id: 'file1', label: 'index.ts', closable: true },
     { id: 'file2', label: 'App.tsx', closable: true },
@@ -1031,27 +1061,25 @@ export function ShowcasePage(props: ShowcasePageProps) {
     };
     setDynamicTabs([...dynamicTabs(), newTab]);
     setDynamicActiveTab(newTab.id);
-    notifications.info('Tab Added', `Created ${newTab.label}`);
   };
 
   const handleCloseTab = (id: string) => {
     const tabs = dynamicTabs();
-    const index = tabs.findIndex((t) => t.id === id);
-    const newTabs = tabs.filter((t) => t.id !== id);
+    const index = tabs.findIndex((tab) => tab.id === id);
+    const newTabs = tabs.filter((tab) => tab.id !== id);
     setDynamicTabs(newTabs);
 
     // If closing active tab, switch to adjacent tab
-    if (dynamicActiveTab() === id && newTabs.length > 0) {
+    if (dynamicActiveTab() === id) {
       const newIndex = Math.min(index, newTabs.length - 1);
-      setDynamicActiveTab(newTabs[newIndex].id);
+      setDynamicActiveTab(newTabs[newIndex]?.id ?? '');
     }
-    notifications.info('Tab Closed', `Removed tab`);
   };
 
   // Generate many tabs for scroll demo
-  const scrollableTabs: TabItem[] = Array.from({ length: 15 }, (_, i) => ({
-    id: `tab${i + 1}`,
-    label: `Tab ${i + 1}`,
+  const scrollableTabs: TabItem[] = Array.from({ length: 15 }, (_, index) => ({
+    id: `tab${index + 1}`,
+    label: `Tab ${index + 1}`,
   }));
 
   const icons = createMemo(() => [
@@ -1217,15 +1245,15 @@ export function ShowcasePage(props: ShowcasePageProps) {
   };
 
   return (
-    <ShowcaseFrame class="space-y-6">
+    <ShowcaseFrame class="space-y-6 sm:pt-7">
       {/* Catalog index: the gallery's front door. Every card opens that
           component's own page, so the sidebar and this grid are two views of
           the same navigation model. */}
       <Show when={isSection('overview')}>
-        <div id="overview" class="space-y-4">
+        <div id="overview" class="space-y-6">
           <div class="space-y-1">
-            <h1 class="text-lg font-bold">Components</h1>
-            <p class="text-caption text-[var(--floe-ink-soft)]">
+            <h1 class="text-lg font-semibold tracking-tight">Components</h1>
+            <p class="text-sm text-[var(--floe-ink-soft)]">
               {SHOWCASE_COMPONENTS.length} pages across the core library. Pick one to see it live,
               with usage guidance, source and props.
             </p>
@@ -1234,27 +1262,26 @@ export function ShowcasePage(props: ShowcasePageProps) {
           <For each={COMPONENT_GROUPS}>
             {(group) => (
               <div class="space-y-2">
-                <h2 class="text-caption font-semibold uppercase tracking-wider text-[var(--floe-ink-quiet)]">
+                <h2 class="text-sm font-semibold">
                   {group.label}
                 </h2>
-                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3">
                   <For each={group.items}>
                     {(item) => (
                       <button
                         type="button"
                         data-floe-interactive="lift"
-                        data-floe-surface="raised"
-                        class="group flex flex-col items-start gap-1 rounded-control border border-[var(--floe-line)] px-3 py-2.5 text-left cursor-pointer transition-colors duration-[var(--floe-duration-fast)] ease-[var(--floe-ease-out)] hover:border-[var(--floe-line-strong)]"
+                        class="group flex flex-col items-start gap-1 rounded-group border border-[var(--floe-line)] bg-card p-3.5 text-left cursor-pointer hover:border-[var(--floe-accent-line)]"
                         // Catalog tiles are layout containers: their
                         // description wraps. `:where(button)` sets nowrap from
                         // an unlayered sheet, which beats every utility layer.
                         style={{ 'white-space': 'normal' }}
                         onClick={() => props.onSelectSection(item.id)}
                       >
-                        <span class="text-[length:var(--floe-type-control)] font-medium">
+                        <span class="text-sm font-semibold group-hover:text-[var(--floe-selected-ink)]">
                           {item.label}
                         </span>
-                        <span class="text-caption leading-snug text-[var(--floe-ink-soft)]">
+                        <span class="text-xs leading-relaxed text-[var(--floe-ink-soft)]">
                           {item.description}
                         </span>
                       </button>
@@ -1265,6 +1292,10 @@ export function ShowcasePage(props: ShowcasePageProps) {
             )}
           </For>
         </div>
+      </Show>
+
+      <Show when={isSection('themes')}>
+        <ThemeGallery onTry={() => props.onSelectSection('scenarios')} />
       </Show>
 
       <Show when={isSection('surface-system')}>
@@ -1629,139 +1660,115 @@ export function ShowcasePage(props: ShowcasePageProps) {
           <SectionHeader
             id="ui-tabs"
             title="Tabs"
-            description="Composable tabs with configurable indicator/add/close/overflow behaviors."
+            description="Switch between related views without leaving your workspace."
             actions={
               <Button variant="outline" onClick={() => props.onOpenFile('core.tabs')}>
                 View Source
               </Button>
             }
           />
-          <DemoSurface contentClass="space-y-6">
-            {/* Basic Tabs */}
-            <div class="space-y-2">
-              <p class="text-caption text-[var(--floe-ink-soft)] font-medium">Default Variant</p>
+          <div class="grid min-w-0 gap-y-6 py-2">
+            <section class="min-w-0 space-y-4">
               <Tabs
-                items={[
-                  { id: 'tab1', label: 'Overview' },
-                  { id: 'tab2', label: 'Analytics' },
-                  { id: 'tab3', label: 'Reports' },
-                  { id: 'tab4', label: 'Disabled', disabled: true },
-                ]}
+                ariaLabel="Workspace summary"
+                items={summaryTabs}
                 activeId={basicTabsActive()}
                 onChange={setBasicTabsActive}
               />
-              <TabPanel
-                active={basicTabsActive() === 'tab1'}
-                class="p-3 text-xs text-[var(--floe-ink-soft)] bg-[var(--floe-well)] rounded-md"
-              >
-                Overview content - This is the first tab panel.
-              </TabPanel>
-              <TabPanel
-                active={basicTabsActive() === 'tab2'}
-                class="p-3 text-xs text-[var(--floe-ink-soft)] bg-[var(--floe-well)] rounded-md"
-              >
-                Analytics content - View your metrics here.
-              </TabPanel>
-              <TabPanel
-                active={basicTabsActive() === 'tab3'}
-                class="p-3 text-xs text-[var(--floe-ink-soft)] bg-[var(--floe-well)] rounded-md"
-              >
-                Reports content - Generate and export reports.
-              </TabPanel>
+              <For each={summaries}>
+                {(summary) => (
+                  <TabPanel keepMounted active={basicTabsActive() === summary.id}
+                    id={`metrics-${summary.id}`} labelledBy={`summary-${summary.id}`}>
+                    <dl class="grid grid-cols-3 gap-2 rounded-group bg-card px-3 py-4 sm:px-5">
+                      <For each={summary.metrics}>
+                        {([label, value]) => (
+                          <div class="min-w-0 space-y-1">
+                            <dt class="text-caption text-[var(--floe-ink-soft)] [overflow-wrap:anywhere]">{label}</dt>
+                            <dd class="text-lg font-semibold tabular-nums">{value}</dd>
+                          </div>
+                        )}
+                      </For>
+                    </dl>
+                  </TabPanel>
+                )}
+              </For>
+            </section>
+            <div class="grid min-w-0 gap-6 [grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))]">
+              <section class="min-w-0 space-y-3">
+                <h2 class="text-sm font-semibold">With icons</h2>
+                <Tabs
+                  ariaLabel="Workspace tools"
+                  items={[
+                    { id: 'home', label: 'Home', icon: <Home class="size-3.5" /> },
+                    { id: 'settings', label: 'Settings', icon: <Settings class="size-3.5" /> },
+                    { id: 'terminal', label: 'Terminal', icon: <Terminal class="size-3.5" /> },
+                  ]}
+                  activeId={cardTabsActive()}
+                  onChange={setCardTabsActive}
+                />
+                <p class="px-1 text-xs text-[var(--floe-ink-soft)]">
+                  {cardTabsActive() === 'home' ? 'Recently opened: web-app' :
+                    cardTabsActive() === 'settings' ? 'Auto-save enabled' : 'shell: zsh'}
+                </p>
+              </section>
+              <section class="min-w-0 space-y-3">
+                <h2 class="text-sm font-semibold">Compact</h2>
+                <div class="flex min-h-[var(--floe-control-height-md)] items-center">
+                  <Tabs
+                    ariaLabel="Project status"
+                    size="sm"
+                    items={[
+                      { id: 'all', label: 'All' },
+                      { id: 'active', label: 'Active' },
+                      { id: 'archived', label: 'Archived' },
+                    ]}
+                    activeId={projectFilter()}
+                    onChange={setProjectFilter}
+                  />
+                </div>
+                <p class="px-1 text-xs tabular-nums text-[var(--floe-ink-soft)]">
+                  {projectFilter() === 'all' ? 12 : projectFilter() === 'active' ? 9 : 3} projects
+                </p>
+              </section>
             </div>
-
-            {/* Card-like Composition */}
-            <div class="space-y-2">
-              <p class="text-caption text-[var(--floe-ink-soft)] font-medium">
-                Card-style Composition
-              </p>
+            <section class="min-w-0 space-y-3">
+              <h2 class="text-sm font-semibold">Open files</h2>
               <Tabs
-                items={[
-                  { id: 'home', label: 'Home', icon: <Files class="w-3 h-3" /> },
-                  { id: 'settings', label: 'Settings', icon: <Settings class="w-3 h-3" /> },
-                  { id: 'terminal', label: 'Terminal', icon: <Terminal class="w-3 h-3" /> },
-                ]}
-                activeId={cardTabsActive()}
-                onChange={setCardTabsActive}
-                features={{ indicator: { mode: 'none' } }}
-                slotClassNames={{
-                  tab: 'rounded-t-[var(--floe-radius-control)] border border-b-transparent',
-                  tabActive: 'border-[var(--floe-line)] -mb-px z-10',
-                  tabInactive: 'border-transparent',
-                }}
-              />
-              <div class="p-3 text-xs text-[var(--floe-ink-soft)] border border-[var(--floe-line)] border-t-0 rounded-b-[var(--floe-radius-control)] bg-[var(--floe-plane)]">
-                Active: {cardTabsActive()}
-              </div>
-            </div>
-
-            {/* Slider Indicator */}
-            <div class="space-y-2">
-              <p class="text-caption text-[var(--floe-ink-soft)] font-medium">
-                Slider Indicator (Small Size)
-              </p>
-              <Tabs
-                size="sm"
-                items={[
-                  { id: 'all', label: 'All' },
-                  { id: 'active', label: 'Active' },
-                  { id: 'archived', label: 'Archived' },
-                ]}
-                activeId="all"
-                onChange={(id) => notifications.info('Tab Changed', `Selected: ${id}`)}
-                features={{ indicator: { mode: 'slider' } }}
-                slotClassNames={{
-                  tab: 'rounded-none',
-                  tabActive: 'bg-transparent',
-                  tabInactive: 'hover:bg-transparent',
-                }}
-              />
-            </div>
-
-            {/* Dynamic Tabs with Add/Close */}
-            <div class="space-y-2">
-              <p class="text-caption text-[var(--floe-ink-soft)] font-medium">
-                Dynamic Tabs (Add/Close)
-              </p>
-              <p class="text-caption text-[var(--floe-ink-soft)]">
-                Click + to add new tabs. Close button has red background.
-              </p>
-              <Tabs
+                ariaLabel="Open files"
+                class="w-fit max-w-full"
                 items={dynamicTabs()}
                 activeId={dynamicActiveTab()}
                 onChange={setDynamicActiveTab}
                 onClose={handleCloseTab}
                 onAdd={handleAddTab}
+                onReorder={(ids) => {
+                  const files = new Map(dynamicTabs().map((file) => [file.id, file]));
+                  setDynamicTabs(ids.map((id) => files.get(id)!));
+                }}
                 showAdd
                 closable
               />
-              <TabPanel
-                active
-                class="p-3 text-xs text-[var(--floe-ink-soft)] bg-[var(--floe-well)] rounded-md"
-              >
-                Currently editing:{' '}
-                {dynamicTabs().find((t) => t.id === dynamicActiveTab())?.label || 'None'}
-              </TabPanel>
-            </div>
-
-            {/* Scrollable Tabs */}
-            <div class="space-y-2">
-              <p class="text-caption text-[var(--floe-ink-soft)] font-medium">
-                Scrollable Tabs (15 tabs)
-              </p>
-              <p class="text-caption text-[var(--floe-ink-soft)]">
-                Scroll arrows appear when tabs overflow. Touch-friendly on mobile.
-              </p>
+              <div class="min-h-20 rounded-group bg-card px-4 py-3 text-xs leading-5">
+                <Show when={dynamicActiveTab()} fallback={<Button variant="ghost" onClick={handleAddTab}>Create a file</Button>}>
+                  <pre class="overflow-x-auto"><code>{filePreviews.get(dynamicActiveTab()) ?? 'export {};'}</code></pre>
+                </Show>
+              </div>
+            </section>
+            <section class="min-w-0 space-y-3">
+              <div class="flex items-center justify-between gap-3">
+                <h2 class="text-sm font-semibold">Overflow</h2>
+                <span class="text-caption tabular-nums text-[var(--floe-ink-soft)]">
+                  {scrollableTabs.findIndex((tab) => tab.id === scrollableTabsActive()) + 1} / {scrollableTabs.length}
+                </span>
+              </div>
               <Tabs
+                ariaLabel="Scrollable tabs"
                 items={scrollableTabs}
                 activeId={scrollableTabsActive()}
                 onChange={setScrollableTabsActive}
               />
-              <div class="p-3 text-xs text-[var(--floe-ink-soft)] bg-[var(--floe-well)] rounded-md">
-                Selected: {scrollableTabsActive()}
-              </div>
-            </div>
-          </DemoSurface>
+            </section>
+          </div>
 
           {/* Tabs Documentation */}
           <UsageGuidelines
@@ -1929,7 +1936,12 @@ export function ShowcasePage(props: ShowcasePageProps) {
               <Input size="lg" placeholder="Large input" />
             </div>
             <div class="space-y-2">
-              <Input placeholder="Search with icon" leftIcon={<Search class="w-3.5 h-3.5" />} />
+              <Input
+                aria-label="Search files"
+                placeholder="Search with icon"
+                leftIcon={<Search class="w-3.5 h-3.5" />}
+                helperText="Enter a filename or extension."
+              />
               <Input placeholder="Error state" error="Something went wrong" />
               <Textarea placeholder="Textarea (resizable)" />
             </div>
@@ -1951,9 +1963,9 @@ export function ShowcasePage(props: ShowcasePageProps) {
               NumberInput
             </h3>
             <DemoSurface contentClass="space-y-4">
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="space-y-1">
-                  <label class="text-xs text-[var(--floe-ink-soft)]">Default (0-100)</label>
+              <div class="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))]">
+                <FormField>
+                  <FormLabel>Default (0-100)</FormLabel>
                   <NumberInput
                     value={numberValue()}
                     onChange={(v) => {
@@ -1963,9 +1975,9 @@ export function ShowcasePage(props: ShowcasePageProps) {
                     min={0}
                     max={100}
                   />
-                </div>
-                <div class="space-y-1">
-                  <label class="text-xs text-[var(--floe-ink-soft)]">Step by 5</label>
+                </FormField>
+                <FormField>
+                  <FormLabel>Step by 5</FormLabel>
                   <NumberInput
                     value={stepValue()}
                     onChange={(v) => {
@@ -1976,11 +1988,9 @@ export function ShowcasePage(props: ShowcasePageProps) {
                     max={50}
                     step={5}
                   />
-                </div>
-                <div class="space-y-1">
-                  <label class="text-xs text-[var(--floe-ink-soft)]">
-                    Button Only (inputDisabled)
-                  </label>
+                </FormField>
+                <FormField>
+                  <FormLabel>Buttons only</FormLabel>
                   <NumberInput
                     value={buttonOnlyValue()}
                     onChange={(v) => {
@@ -1991,25 +2001,25 @@ export function ShowcasePage(props: ShowcasePageProps) {
                     max={10}
                     inputDisabled
                   />
-                </div>
+                </FormField>
               </div>
-              <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div class="space-y-1">
-                  <label class="text-xs text-[var(--floe-ink-soft)]">Small</label>
-                  <NumberInput value={5} onChange={() => {}} size="sm" min={0} max={10} />
-                </div>
-                <div class="space-y-1">
-                  <label class="text-xs text-[var(--floe-ink-soft)]">Medium</label>
-                  <NumberInput value={5} onChange={() => {}} size="md" min={0} max={10} />
-                </div>
-                <div class="space-y-1">
-                  <label class="text-xs text-[var(--floe-ink-soft)]">Large</label>
-                  <NumberInput value={5} onChange={() => {}} size="lg" min={0} max={10} />
-                </div>
-                <div class="space-y-1">
-                  <label class="text-xs text-[var(--floe-ink-soft)]">Disabled</label>
+              <div class="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))]">
+                <FormField>
+                  <FormLabel>Small</FormLabel>
+                  <NumberInput {...demoValue<number>(5)} size="sm" min={0} max={10} />
+                </FormField>
+                <FormField>
+                  <FormLabel>Medium</FormLabel>
+                  <NumberInput {...demoValue<number>(5)} size="md" min={0} max={10} />
+                </FormField>
+                <FormField>
+                  <FormLabel>Large</FormLabel>
+                  <NumberInput {...demoValue<number>(5)} size="lg" min={0} max={10} />
+                </FormField>
+                <FormField>
+                  <FormLabel>Disabled</FormLabel>
                   <NumberInput value={10} onChange={() => {}} disabled />
-                </div>
+                </FormField>
               </div>
             </DemoSurface>
 
@@ -2035,9 +2045,9 @@ export function ShowcasePage(props: ShowcasePageProps) {
               AffixInput
             </h3>
             <DemoSurface contentClass="space-y-4">
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="space-y-1">
-                  <label class="text-xs text-[var(--floe-ink-soft)]">Fixed prefix & suffix</label>
+              <div class="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr))]">
+                <FormField>
+                  <FormLabel>Fixed prefix & suffix</FormLabel>
                   <AffixInput
                     prefix="https://"
                     suffix=".com"
@@ -2047,9 +2057,9 @@ export function ShowcasePage(props: ShowcasePageProps) {
                       if (val) notifications.info('Domain Input', `https://${val}.com`);
                     }}
                   />
-                </div>
-                <div class="space-y-1">
-                  <label class="text-xs text-[var(--floe-ink-soft)]">Currency input</label>
+                </FormField>
+                <FormField>
+                  <FormLabel>Currency input</FormLabel>
                   <AffixInput
                     prefix="$"
                     placeholder="0.00"
@@ -2059,11 +2069,11 @@ export function ShowcasePage(props: ShowcasePageProps) {
                       if (val) notifications.info('Amount', `$${val}`);
                     }}
                   />
-                </div>
+                </FormField>
               </div>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="space-y-1">
-                  <label class="text-xs text-[var(--floe-ink-soft)]">Selectable protocol</label>
+              <div class="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr))]">
+                <FormField>
+                  <FormLabel>Selectable protocol</FormLabel>
                   <AffixInput
                     prefixOptions={[
                       { value: 'https', label: 'https://' },
@@ -2077,9 +2087,9 @@ export function ShowcasePage(props: ShowcasePageProps) {
                     }}
                     placeholder="example.com"
                   />
-                </div>
-                <div class="space-y-1">
-                  <label class="text-xs text-[var(--floe-ink-soft)]">Selectable unit suffix</label>
+                </FormField>
+                <FormField>
+                  <FormLabel>Selectable unit suffix</FormLabel>
                   <AffixInput
                     suffixOptions={[
                       { value: 'px', label: 'px' },
@@ -2095,11 +2105,11 @@ export function ShowcasePage(props: ShowcasePageProps) {
                     placeholder="16"
                     type="number"
                   />
-                </div>
+                </FormField>
               </div>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="space-y-1">
-                  <label class="text-xs text-[var(--floe-ink-soft)]">Both selectable</label>
+              <div class="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr))]">
+                <FormField>
+                  <FormLabel>Both selectable</FormLabel>
                   <AffixInput
                     prefixOptions={[
                       { value: 'https', label: 'https://' },
@@ -2122,11 +2132,11 @@ export function ShowcasePage(props: ShowcasePageProps) {
                     }}
                     placeholder="domain"
                   />
-                </div>
-                <div class="space-y-1">
-                  <label class="text-xs text-[var(--floe-ink-soft)]">Disabled</label>
+                </FormField>
+                <FormField>
+                  <FormLabel>Disabled</FormLabel>
                   <AffixInput prefix="@" placeholder="username" disabled />
-                </div>
+                </FormField>
               </div>
             </DemoSurface>
 
@@ -2169,10 +2179,7 @@ export function ShowcasePage(props: ShowcasePageProps) {
               </h4>
               <RadioGroup
                 value={radioValue()}
-                onChange={(v) => {
-                  setRadioValue(v);
-                  notifications.info('Radio Selected', `Selected: ${v}`);
-                }}
+                onChange={setRadioValue}
               >
                 <RadioOption value="option1" label="Option 1" />
                 <RadioOption value="option2" label="Option 2" />
@@ -2186,8 +2193,7 @@ export function ShowcasePage(props: ShowcasePageProps) {
                 Button Variant (Segmented Control)
               </h4>
               <RadioGroup
-                value={radioValue()}
-                onChange={setRadioValue}
+                {...demoValue<string>('option1')}
                 variant="button"
                 orientation="horizontal"
               >
@@ -2204,10 +2210,7 @@ export function ShowcasePage(props: ShowcasePageProps) {
               </h4>
               <RadioGroup
                 value={planValue()}
-                onChange={(v) => {
-                  setPlanValue(v);
-                  notifications.info('Plan Selected', `Selected: ${v}`);
-                }}
+                onChange={setPlanValue}
                 variant="card"
               >
                 <RadioOption
@@ -2230,8 +2233,7 @@ export function ShowcasePage(props: ShowcasePageProps) {
                 Tile Variant
               </h4>
               <RadioGroup
-                value={radioValue()}
-                onChange={setRadioValue}
+                {...demoValue<string>('option1')}
                 variant="tile"
                 orientation="horizontal"
               >
@@ -2249,21 +2251,21 @@ export function ShowcasePage(props: ShowcasePageProps) {
               <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label class="text-caption text-[var(--floe-ink-soft)] mb-2 block">Small</label>
-                  <RadioGroup value="a" onChange={() => {}} size="sm">
+                  <RadioGroup {...demoValue<string>('a')} size="sm">
                     <RadioOption value="a" label="Small A" />
                     <RadioOption value="b" label="Small B" />
                   </RadioGroup>
                 </div>
                 <div>
                   <label class="text-caption text-[var(--floe-ink-soft)] mb-2 block">Medium</label>
-                  <RadioGroup value="a" onChange={() => {}} size="md">
+                  <RadioGroup {...demoValue<string>('a')} size="md">
                     <RadioOption value="a" label="Medium A" />
                     <RadioOption value="b" label="Medium B" />
                   </RadioGroup>
                 </div>
                 <div>
                   <label class="text-caption text-[var(--floe-ink-soft)] mb-2 block">Large</label>
-                  <RadioGroup value="a" onChange={() => {}} size="lg">
+                  <RadioGroup {...demoValue<string>('a')} size="lg">
                     <RadioOption value="a" label="Large A" />
                     <RadioOption value="b" label="Large B" />
                   </RadioGroup>
@@ -2315,10 +2317,7 @@ export function ShowcasePage(props: ShowcasePageProps) {
               <div class="flex flex-col gap-3">
                 <Switch
                   checked={switchValue()}
-                  onChange={(v) => {
-                    setSwitchValue(v);
-                    notifications.info('Switch Toggled', v ? 'Enabled' : 'Disabled');
-                  }}
+                  onChange={setSwitchValue}
                   label="Enable notifications"
                 />
                 <Switch
@@ -2337,14 +2336,12 @@ export function ShowcasePage(props: ShowcasePageProps) {
               </h4>
               <div class="flex flex-col gap-3">
                 <Switch
-                  checked={true}
-                  onChange={() => {}}
+                  {...demoToggle(true)}
                   label="Label on right (default)"
                   labelPosition="right"
                 />
                 <Switch
-                  checked={true}
-                  onChange={() => {}}
+                  {...demoToggle(true)}
                   label="Label on left"
                   labelPosition="left"
                 />
@@ -2357,9 +2354,9 @@ export function ShowcasePage(props: ShowcasePageProps) {
                 Sizes
               </h4>
               <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Switch checked={true} onChange={() => {}} label="Small" size="sm" />
-                <Switch checked={true} onChange={() => {}} label="Medium" size="md" />
-                <Switch checked={true} onChange={() => {}} label="Large" size="lg" />
+                <Switch {...demoToggle(true)} label="Small" size="sm" />
+                <Switch {...demoToggle(true)} label="Medium" size="md" />
+                <Switch {...demoToggle(true)} label="Large" size="lg" />
               </div>
             </div>
 
@@ -2369,8 +2366,8 @@ export function ShowcasePage(props: ShowcasePageProps) {
                 States
               </h4>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Switch checked={false} onChange={() => {}} label="Unchecked" />
-                <Switch checked={true} onChange={() => {}} label="Checked" />
+                <Switch {...demoToggle(false)} label="Email alerts" />
+                <Switch {...demoToggle(true)} label="Desktop alerts" />
                 <Switch checked={false} onChange={() => {}} label="Disabled unchecked" disabled />
                 <Switch checked={true} onChange={() => {}} label="Disabled checked" disabled />
               </div>
@@ -2411,8 +2408,7 @@ export function ShowcasePage(props: ShowcasePageProps) {
                 Basic Usage
               </h4>
               <SegmentedControl
-                value="ui"
-                onChange={() => {}}
+                {...demoValue<string>('ui')}
                 options={[
                   { value: 'ui', label: 'UI' },
                   { value: 'json', label: 'JSON' },
@@ -2426,8 +2422,7 @@ export function ShowcasePage(props: ShowcasePageProps) {
                 Multiple Options
               </h4>
               <SegmentedControl
-                value="list"
-                onChange={() => {}}
+                {...demoValue<string>('list')}
                 options={[
                   { value: 'list', label: 'List' },
                   { value: 'grid', label: 'Grid' },
@@ -2443,8 +2438,7 @@ export function ShowcasePage(props: ShowcasePageProps) {
               </h4>
               <div class="flex flex-col gap-3">
                 <SegmentedControl
-                  value="a"
-                  onChange={() => {}}
+                  {...demoValue<string>('a')}
                   size="sm"
                   options={[
                     { value: 'a', label: 'Small' },
@@ -2452,8 +2446,7 @@ export function ShowcasePage(props: ShowcasePageProps) {
                   ]}
                 />
                 <SegmentedControl
-                  value="a"
-                  onChange={() => {}}
+                  {...demoValue<string>('a')}
                   size="md"
                   options={[
                     { value: 'a', label: 'Medium' },
@@ -2461,8 +2454,7 @@ export function ShowcasePage(props: ShowcasePageProps) {
                   ]}
                 />
                 <SegmentedControl
-                  value="a"
-                  onChange={() => {}}
+                  {...demoValue<string>('a')}
                   size="lg"
                   options={[
                     { value: 'a', label: 'Large' },
@@ -2478,8 +2470,7 @@ export function ShowcasePage(props: ShowcasePageProps) {
                 With Icons
               </h4>
               <SegmentedControl
-                value="code"
-                onChange={() => {}}
+                {...demoValue<string>('code')}
                 options={[
                   { value: 'code', label: 'Code', icon: Code },
                   { value: 'preview', label: 'Preview', icon: Eye },
@@ -2550,15 +2541,11 @@ export function ShowcasePage(props: ShowcasePageProps) {
               <div class="flex flex-col gap-2">
                 <Checkbox
                   checked={singleCheckbox()}
-                  onChange={(v) => {
-                    setSingleCheckbox(v);
-                    notifications.info('Checkbox', v ? 'Checked' : 'Unchecked');
-                  }}
+                  onChange={setSingleCheckbox}
                   label="Accept terms and conditions"
                 />
                 <Checkbox
-                  checked={true}
-                  onChange={() => {}}
+                  {...demoToggle(true)}
                   label="With description"
                   description="This option has additional information"
                 />
@@ -2573,10 +2560,7 @@ export function ShowcasePage(props: ShowcasePageProps) {
               </h4>
               <CheckboxGroup
                 value={checkboxValues()}
-                onChange={(v) => {
-                  setCheckboxValues(v);
-                  notifications.info('Selection Changed', `Selected: ${v.join(', ')}`);
-                }}
+                onChange={setCheckboxValues}
               >
                 <Checkbox value="option1" label="Option 1" />
                 <Checkbox value="option2" label="Option 2" />
@@ -2590,8 +2574,7 @@ export function ShowcasePage(props: ShowcasePageProps) {
                 Button Variant (Multi-select)
               </h4>
               <CheckboxGroup
-                value={checkboxValues()}
-                onChange={setCheckboxValues}
+                {...demoValue<string[]>(['option1'])}
                 variant="button"
                 orientation="horizontal"
               >
@@ -2606,7 +2589,7 @@ export function ShowcasePage(props: ShowcasePageProps) {
               <h4 class="text-caption font-medium uppercase tracking-[0.04em] text-[var(--floe-ink-quiet)]">
                 Card Variant
               </h4>
-              <CheckboxGroup value={checkboxValues()} onChange={setCheckboxValues} variant="card">
+              <CheckboxGroup {...demoValue<string[]>(['option1'])} variant="card">
                 <Checkbox
                   value="option1"
                   label="Notifications"
@@ -2627,8 +2610,7 @@ export function ShowcasePage(props: ShowcasePageProps) {
                 Tile Variant
               </h4>
               <CheckboxGroup
-                value={checkboxValues()}
-                onChange={setCheckboxValues}
+                {...demoValue<string[]>(['option1'])}
                 variant="tile"
                 orientation="horizontal"
               >
@@ -2644,9 +2626,9 @@ export function ShowcasePage(props: ShowcasePageProps) {
                 Sizes
               </h4>
               <div class="flex items-center gap-6">
-                <Checkbox checked={true} onChange={() => {}} label="Small" size="sm" />
-                <Checkbox checked={true} onChange={() => {}} label="Medium" size="md" />
-                <Checkbox checked={true} onChange={() => {}} label="Large" size="lg" />
+                <Checkbox {...demoToggle(true)} label="Small" size="sm" />
+                <Checkbox {...demoToggle(true)} label="Medium" size="md" />
+                <Checkbox {...demoToggle(true)} label="Large" size="lg" />
               </div>
             </div>
 
@@ -2692,12 +2674,8 @@ export function ShowcasePage(props: ShowcasePageProps) {
                 Default Pagination
               </h4>
               <Pagination
-                page={currentPage()}
+                {...demoPage(1)}
                 totalPages={20}
-                onChange={(p) => {
-                  setCurrentPage(p);
-                  notifications.info('Page Changed', `Page: ${p}`);
-                }}
               />
             </div>
 
@@ -2707,9 +2685,8 @@ export function ShowcasePage(props: ShowcasePageProps) {
                 With First/Last & Jump To
               </h4>
               <Pagination
-                page={currentPage()}
+                {...demoPage(1)}
                 totalPages={20}
-                onChange={setCurrentPage}
                 showFirstLast
                 showJumpTo
               />
@@ -2721,15 +2698,15 @@ export function ShowcasePage(props: ShowcasePageProps) {
                 With Page Size Selector
               </h4>
               <Pagination
-                page={currentPage()}
-                totalPages={20}
-                onChange={setCurrentPage}
+                page={resultsPage()}
+                totalPages={Math.ceil(200 / pageSize())}
+                onChange={setResultsPage}
                 showPageSize
                 pageSize={pageSize()}
                 pageSizes={[10, 20, 50, 100]}
-                onPageSizeChange={(s) => {
-                  setPageSize(s);
-                  notifications.info('Page Size', `${s} items per page`);
+                onPageSizeChange={(size) => {
+                  setResultsPage(Math.floor(((resultsPage() - 1) * pageSize()) / size) + 1);
+                  setPageSize(size);
                 }}
                 totalItems={200}
               />
@@ -2741,9 +2718,8 @@ export function ShowcasePage(props: ShowcasePageProps) {
                 Simple Variant
               </h4>
               <Pagination
-                page={currentPage()}
+                {...demoPage(1)}
                 totalPages={20}
-                onChange={setCurrentPage}
                 variant="simple"
               />
             </div>
@@ -2754,9 +2730,8 @@ export function ShowcasePage(props: ShowcasePageProps) {
                 Minimal Variant
               </h4>
               <Pagination
-                page={currentPage()}
+                {...demoPage(1)}
                 totalPages={20}
-                onChange={setCurrentPage}
                 variant="minimal"
                 showFirstLast
               />
@@ -2770,15 +2745,15 @@ export function ShowcasePage(props: ShowcasePageProps) {
               <div class="flex flex-col gap-4">
                 <div>
                   <label class="text-caption text-[var(--floe-ink-soft)] mb-2 block">Small</label>
-                  <Pagination page={5} totalPages={10} onChange={() => {}} size="sm" />
+                  <Pagination {...demoPage(5)} totalPages={10} size="sm" />
                 </div>
                 <div>
                   <label class="text-caption text-[var(--floe-ink-soft)] mb-2 block">Medium</label>
-                  <Pagination page={5} totalPages={10} onChange={() => {}} size="md" />
+                  <Pagination {...demoPage(5)} totalPages={10} size="md" />
                 </div>
                 <div>
                   <label class="text-caption text-[var(--floe-ink-soft)] mb-2 block">Large</label>
-                  <Pagination page={5} totalPages={10} onChange={() => {}} size="lg" />
+                  <Pagination {...demoPage(5)} totalPages={10} size="lg" />
                 </div>
               </div>
             </div>
@@ -3104,11 +3079,13 @@ export function ShowcasePage(props: ShowcasePageProps) {
               <Stepper
                 steps={[
                   { id: 'details', label: 'Details' },
-                  { id: 'config', label: 'Configuration' },
+                  { id: 'config', label: 'Setup' },
                   { id: 'review', label: 'Review' },
                   { id: 'complete', label: 'Complete' },
                 ]}
-                currentStep={1}
+                currentStep={stepIndex()}
+                onStepClick={setStepIndex}
+                allowClickFuture
               />
             </div>
 
@@ -3318,8 +3295,8 @@ export function ShowcasePage(props: ShowcasePageProps) {
                       id: 'quantity',
                       label: 'Quantity',
                       content: () => (
-                        <div class="space-y-1">
-                          <label class="text-xs text-[var(--floe-ink-soft)]">Quantity</label>
+                        <FormField>
+                          <FormLabel>Quantity</FormLabel>
                           <NumberInput
                             value={dropdownQuantity()}
                             onChange={(v) => {
@@ -3331,7 +3308,7 @@ export function ShowcasePage(props: ShowcasePageProps) {
                             size="sm"
                             inputDisabled
                           />
-                        </div>
+                        </FormField>
                       ),
                       keepOpen: true,
                     },
@@ -3763,8 +3740,7 @@ export function ShowcasePage(props: ShowcasePageProps) {
                     <FormField>
                       <FormLabel>Template</FormLabel>
                       <Select
-                        value="blank"
-                        onChange={() => {}}
+                        {...demoValue<string>('blank')}
                         options={[
                           { value: 'blank', label: 'Blank Project' },
                           { value: 'react', label: 'React App' },
@@ -3775,8 +3751,7 @@ export function ShowcasePage(props: ShowcasePageProps) {
                     <FormField>
                       <FormLabel>Visibility</FormLabel>
                       <Select
-                        value="private"
-                        onChange={() => {}}
+                        {...demoValue<string>('private')}
                         options={[
                           { value: 'private', label: 'Private' },
                           { value: 'public', label: 'Public' },

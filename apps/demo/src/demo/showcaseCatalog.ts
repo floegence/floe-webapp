@@ -42,6 +42,7 @@ export const COMPONENT_GROUPS: ShowcaseGroup[] = [
   {
     label: 'Foundation',
     items: [
+      { id: 'themes', label: 'Themes', description: 'Compare workspace palettes, navigation, focus and chart colors.' },
       {
         id: 'surface-system',
         label: 'Surfaces',

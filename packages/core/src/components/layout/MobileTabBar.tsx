@@ -1,4 +1,4 @@
-import { type Component, For, Show, createSignal, onCleanup, onMount } from 'solid-js';
+import { type Component, For, Show, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { cn } from '../../utils/cn';
 import { deferNonBlocking } from '../../utils/defer';
@@ -22,6 +22,10 @@ export interface MobileTabBarProps {
   onSelect: (id: string) => void;
   ariaLabel?: string;
   class?: string;
+}
+
+function isExpanded(item: MobileTabBarItem) {
+  return typeof item.ariaExpanded === 'function' ? item.ariaExpanded() : item.ariaExpanded;
 }
 
 /**
@@ -51,11 +55,13 @@ export function MobileTabBar(props: MobileTabBarProps) {
     });
   };
 
-  const enabledItems = () => props.items;
+  const activeIndex = createMemo(() => props.items.findIndex((item) => item.id === props.activeId));
+  const tabStopIndex = () => activeIndex() < 0 && !props.actions?.some(isExpanded) ? 0 : activeIndex();
 
   const selectItemAt = (index: number) => {
-    const item = enabledItems()[index];
+    const item = props.items[index];
     if (!item) return;
+    scrollRef?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[index]?.focus();
     if (item.onClick) {
       deferNonBlocking(() => item.onClick!());
       return;
@@ -63,14 +69,15 @@ export function MobileTabBar(props: MobileTabBarProps) {
     props.onSelect(item.id);
   };
 
-  onMount(() => {
-    checkScroll();
-    // Scroll active item into view
-    const activeIndex = props.items.findIndex((item) => item.id === props.activeId);
-    if (activeIndex > 0 && scrollRef) {
-      const itemWidth = scrollRef.scrollWidth / props.items.length;
-      scrollRef.scrollLeft = Math.max(0, itemWidth * activeIndex - scrollRef.clientWidth / 2 + itemWidth / 2);
-    }
+  createEffect(() => {
+    if (props.hidden) return;
+    const index = activeIndex();
+    const frame = requestAnimationFrame(() => {
+      const active = scrollRef?.children[index];
+      active?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      checkScroll();
+    });
+    onCleanup(() => cancelAnimationFrame(frame));
   });
 
   onCleanup(() => {
@@ -117,7 +124,8 @@ export function MobileTabBar(props: MobileTabBarProps) {
             {(item, index) => (
               <MobileTabItem
                 item={item}
-                isActive={props.activeId === item.id}
+                isActive={index() === activeIndex()}
+                tabStop={index() === tabStopIndex()}
                 index={index()}
                 itemCount={props.items.length}
                 onClick={() => {
@@ -157,6 +165,7 @@ export function MobileTabBar(props: MobileTabBarProps) {
 
 interface MobileTabItemProps {
   action?: boolean;
+  tabStop?: boolean;
   item: MobileTabBarItem;
   isActive: boolean;
   index: number;
@@ -167,9 +176,7 @@ interface MobileTabItemProps {
 
 function MobileTabItem(props: MobileTabItemProps) {
   let buttonRef: HTMLButtonElement | undefined;
-  const expanded = () => typeof props.item.ariaExpanded === 'function'
-    ? props.item.ariaExpanded()
-    : props.item.ariaExpanded;
+  const expanded = () => isExpanded(props.item);
   onMount(() => props.item.buttonRef?.(buttonRef ?? null));
   onCleanup(() => props.item.buttonRef?.(null));
   const badgeValue = () => (
@@ -182,23 +189,24 @@ function MobileTabItem(props: MobileTabItemProps) {
       type="button"
       class={cn(
         'relative flex-shrink-0 flex flex-col items-center justify-center',
-        'min-w-16 h-full px-4 snap-center',
+        'min-w-16 h-full px-3 snap-center',
         'transition-[color,background-color] duration-[var(--floe-duration-fast)] ease-[var(--floe-ease-out)]',
-        'hover:bg-[var(--floe-state-hover)] focus:outline-none focus-visible:bg-[var(--floe-state-press)]',
+        'hover:bg-[var(--floe-state-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
         props.action && 'w-16 px-1',
         expanded() && 'bg-[var(--floe-state-selected)] text-foreground',
         props.isActive
-          ? 'text-[var(--floe-accent-ink)]'
+          ? 'text-[var(--floe-selected-ink)]'
           : 'text-[var(--floe-ink-soft)] active:text-foreground'
       )}
       onClick={() => props.onClick()}
       aria-label={props.item.label}
       aria-selected={props.action ? undefined : props.isActive}
+      data-floe-mobile-tab={props.action ? undefined : ''}
       aria-expanded={expanded()}
       aria-controls={props.item.ariaControls}
       aria-haspopup={props.item.ariaHasPopup}
       role={props.action ? undefined : 'tab'}
-      tabIndex={props.action || props.isActive ? 0 : -1}
+      tabIndex={props.action || props.tabStop ? 0 : -1}
       onKeyDown={(event) => {
         if (props.action) return;
         let nextIndex: number | null = null;
@@ -224,14 +232,8 @@ function MobileTabItem(props: MobileTabItemProps) {
         props.onKeyboardSelect(nextIndex);
       }}
     >
-      {/* Icon with scale animation */}
-      <div
-        class={cn(
-          'relative transition-transform duration-[var(--floe-duration-fast)]',
-          props.isActive && 'scale-110'
-        )}
-      >
-        <Dynamic component={props.item.icon} class="w-6 h-6" active={props.isActive || expanded() === true} />
+      <div class={cn('relative', props.isActive && 'before:absolute before:-inset-x-3 before:-inset-y-0.5 before:rounded-full before:bg-[var(--floe-state-selected)]')}>
+        <Dynamic component={props.item.icon} class="size-5" active={props.isActive || expanded() === true} />
         {/* Badge */}
         <Show when={badgeValue()}>
           <span
@@ -259,10 +261,6 @@ function MobileTabItem(props: MobileTabItemProps) {
         {props.item.label}
       </span>
 
-      {/* Active indicator */}
-      <Show when={props.isActive}>
-        <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-0.5 bg-primary rounded-t" />
-      </Show>
     </button>
   );
 }

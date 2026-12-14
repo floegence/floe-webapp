@@ -839,17 +839,16 @@
     opacity: 0.6;
     pointer-events: none;
   }
-  :root:is([data-floe-theme-features~='high-contrast'],[data-floe-shell-theme='hc-light']:where(:not([data-floe-theme-features])))
-    :is(
+  :is(:root, [data-floe-theme]):is([data-floe-theme-features~='high-contrast'], :where([data-floe-shell-theme='hc-light'], [data-floe-shell-theme='hc-dark']):not([data-floe-theme-features])) {
+    & :is(
       .workbench-background-region,
       .workbench-region-material__sample,
       .workbench-region-visibility-outline
     ) {
-    --region-outline: oklch(0.44 var(--region-outline-chroma) var(--region-hue));
-    --region-border: var(--region-outline);
-  }
-  :root:is([data-floe-theme-features~='high-contrast'],[data-floe-shell-theme='hc-light']:where(:not([data-floe-theme-features]))) [data-note-material] {
-    border-color: var(--foreground);
+      --region-outline: light-dark(oklch(0.44 var(--region-outline-chroma) var(--region-hue)), oklch(0.84 var(--region-outline-chroma) var(--region-hue)));
+      --region-border: var(--region-outline);
+    }
+    & [data-note-material] { border-color: var(--foreground); }
   }
   @media (max-width: 1100px) {
     .workbench-composition-toolbar {

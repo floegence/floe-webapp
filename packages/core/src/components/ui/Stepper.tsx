@@ -59,7 +59,7 @@ const sizeConfig = {
     iconSize: 'w-3 h-3',
     label: 'text-xs',
     description: 'text-caption',
-    connector: 'h-px mx-2',
+    connectorGap: 'gap-1.5',
     connectorVertical: 'w-px min-h-4 my-1',
     gap: 'gap-1',
   },
@@ -68,7 +68,7 @@ const sizeConfig = {
     iconSize: 'w-4 h-4',
     label: 'text-sm',
     description: 'text-xs',
-    connector: 'h-0.5 mx-3',
+    connectorGap: 'gap-2',
     connectorVertical: 'w-0.5 min-h-6 my-1.5',
     gap: 'gap-1.5',
   },
@@ -77,7 +77,7 @@ const sizeConfig = {
     iconSize: 'w-5 h-5',
     label: 'text-base',
     description: 'text-sm',
-    connector: 'h-0.5 mx-4',
+    connectorGap: 'gap-2.5',
     connectorVertical: 'w-0.5 min-h-8 my-2',
     gap: 'gap-2',
   },
@@ -118,25 +118,25 @@ function StepIndicator(props: StepIndicatorProps) {
     if (props.variant === 'dots') {
       return cn(
         'w-3 h-3 md:w-4 md:h-4',
-        isCompleted() && 'bg-primary',
-        isCurrent() && 'bg-primary ring-4 ring-primary/20',
-        !isCompleted() && !isCurrent() && 'bg-[var(--floe-well)]'
+        isCompleted() && 'bg-[var(--floe-selected-ink)]',
+        isCurrent() && 'bg-primary',
+        !isCompleted() && !isCurrent() && 'bg-[var(--floe-control-edge)]'
       );
     }
 
     if (props.variant === 'minimal') {
       return cn(
-        'border-2',
-        isCompleted() && 'border-primary bg-primary text-primary-foreground',
-        isCurrent() && 'border-primary text-primary bg-transparent',
+        'border',
+        isCompleted() && 'border-transparent text-[var(--floe-selected-ink)]',
+        isCurrent() && 'border-[var(--ring)] text-[var(--floe-selected-ink)] bg-[var(--floe-state-selected)]',
         !isCompleted() && !isCurrent() && 'border-[var(--floe-control-edge)] text-[var(--floe-ink-soft)] bg-transparent'
       );
     }
 
     // Default variant
     return cn(
-      isCompleted() && 'bg-primary text-primary-foreground',
-      isCurrent() && 'bg-primary text-primary-foreground ring-4 ring-[var(--floe-accent-soft)]',
+      isCompleted() && 'bg-[var(--floe-state-selected)] text-[var(--floe-selected-ink)]',
+      isCurrent() && 'bg-primary text-primary-foreground',
       !isCompleted() && !isCurrent() && 'bg-[var(--floe-well)] text-[var(--floe-ink-soft)]'
     );
   };
@@ -149,12 +149,14 @@ function StepIndicator(props: StepIndicatorProps) {
 
   return (
     <div
-      data-floe-surface={isCurrent() || isCompleted() ? 'raised' : 'inset'}
+      data-floe-surface={isCurrent() && props.variant !== 'minimal' ? 'raised' : 'flat'}
       data-floe-surface-part="step"
       data-floe-step-state={isCurrent() ? 'current' : isCompleted() ? 'completed' : 'pending'}
       class={cn(baseClasses(), variantClasses())}
       onClick={handleClick}
       role={props.clickable ? 'button' : undefined}
+      aria-label={props.clickable ? props.step.label : undefined}
+      aria-disabled={props.clickable && props.step.disabled ? 'true' : undefined}
       tabIndex={props.clickable && !props.step.disabled ? 0 : undefined}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -195,12 +197,13 @@ function StepLabel(props: StepLabelProps) {
 
   return (
     <div class={cn(
-      'flex flex-col',
+      'flex min-w-0 max-w-full flex-col hyphens-auto [overflow-wrap:anywhere]',
       config().gap,
       props.orientation === 'horizontal' ? 'items-center text-center' : 'items-start'
     )}>
       <div class={cn(
-        'flex items-center gap-1',
+        'flex max-w-full flex-wrap items-center gap-1',
+        props.orientation === 'horizontal' && 'justify-center',
         config().label,
         'font-medium transition-colors duration-[var(--floe-duration-base)]',
         isCurrent() && 'text-foreground',
@@ -229,6 +232,7 @@ function StepLabel(props: StepLabelProps) {
 // ─── Connector Component ──────────────────────────────────────────────────────
 
 interface ConnectorProps {
+  hidden?: boolean;
   completed: boolean;
   size: StepperSize;
   orientation: StepperOrientation;
@@ -244,9 +248,10 @@ function Connector(props: ConnectorProps) {
       class={cn(
         'transition-colors duration-[var(--floe-duration-slow)]',
         props.orientation === 'horizontal'
-          ? cn('flex-1', config().connector)
+          ? 'h-px min-w-0 flex-1'
           : cn(config().connectorVertical, 'mx-auto'),
-        props.completed ? 'bg-primary' : 'bg-[var(--floe-well)]'
+        props.hidden && 'invisible',
+        props.completed ? 'bg-[var(--floe-accent-line)]' : 'bg-[var(--floe-line-strong)]'
       )}
     />
   );
@@ -319,16 +324,20 @@ export function Stepper(props: StepperProps) {
 
           return (
             <div
+              aria-current={status() === 'current' ? 'step' : undefined}
               class={cn(
                 'flex',
                 orientation() === 'horizontal'
-                  ? cn('flex-col items-center', !isLast() && 'flex-1')
+                  ? 'min-w-0 flex-1 flex-col items-center'
                   : 'flex-row items-start gap-3'
               )}
             >
               {/* Step indicator and connector for horizontal */}
               <Show when={orientation() === 'horizontal'}>
-                <div class="flex items-center w-full">
+                <div class={cn('flex w-full items-center justify-center', sizeConfig[size()].connectorGap)}>
+                  <Show when={showConnector()}>
+                    <Connector hidden={index() === 0} completed={index() <= currentStepValue()} size={size()} orientation="horizontal" />
+                  </Show>
                   <StepIndicator
                     step={step()}
                     index={index()}
@@ -338,15 +347,16 @@ export function Stepper(props: StepperProps) {
                     onClick={() => handleStepClick(index(), step())}
                     clickable={clickable()}
                   />
-                  <Show when={showConnector() && !isLast()}>
+                  <Show when={showConnector()}>
                     <Connector
+                      hidden={isLast()}
                       completed={status() === 'completed'}
                       size={size()}
                       orientation="horizontal"
                     />
                   </Show>
                 </div>
-                <div class="mt-2">
+                <div class="mt-2 max-w-full px-1">
                   <StepLabel
                     step={step()}
                     status={status()}

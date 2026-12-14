@@ -75,7 +75,7 @@ export function Tooltip(props: TooltipProps) {
         'z-50 px-2.5 py-1.5',
         !props.portalScope && 'absolute',
         'bg-popover text-popover-foreground text-[length:var(--floe-type-caption)]',
-        'rounded-panel border border-[var(--floe-line)]',
+        'rounded-control border border-[var(--floe-line)]',
         'shadow-[var(--floe-elevation-float)]',
         'tracking-[var(--floe-tracking-normal)]',
         'whitespace-nowrap',

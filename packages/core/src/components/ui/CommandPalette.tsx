@@ -1,4 +1,4 @@
-import { Show, For, createEffect, createMemo, createSignal } from 'solid-js';
+import { Show, For, createEffect, createMemo, createSignal, createUniqueId } from 'solid-js';
 import { Portal, Dynamic } from 'solid-js/web';
 import { cn } from '../../utils/cn';
 import { useCommand, type Command } from '../../context/CommandContext';
@@ -24,7 +24,8 @@ const KBD =
 export function CommandPalette(props: CommandPaletteProps = {}) {
   const command = useCommand();
   const floe = useResolvedFloeConfig();
-  let inputRef: HTMLInputElement | undefined;
+  const listId = createUniqueId();
+  let resultsRef: HTMLDivElement | undefined;
   let rootRef: HTMLDivElement | undefined;
   const [selectedIndex, setSelectedIndex] = createSignal(0);
   const palettePresence = createFloatingPresence({
@@ -39,6 +40,7 @@ export function CommandPalette(props: CommandPaletteProps = {}) {
     lockBodyScroll: true,
     trapFocus: true,
     closeOnEscape: true,
+    escapeKeyPhase: 'bubble',
     blockHotkeys: true,
     // Prevent scroll bleed on the backdrop while keeping the results list scrollable.
     blockWheel: 'outside',
@@ -47,63 +49,52 @@ export function CommandPalette(props: CommandPaletteProps = {}) {
     restoreFocus: true,
   });
 
-  // Reset selection when search changes
+  const groupedCommands = createMemo(() => {
+    const groups = new Map<string, Command[]>();
+    if (!palettePresence.mounted()) return [];
+    for (const entry of command.filteredCommands()) {
+      const category = entry.category ?? '';
+      const group = groups.get(category);
+      if (group) group.push(entry);
+      else groups.set(category, [entry]);
+    }
+    return Array.from(groups.entries());
+  });
+  const orderedCommands = createMemo(() => groupedCommands().flatMap(([, entries]) => entries));
+  const selected = () => orderedCommands()[selectedIndex()];
+  const searchPending = () => command.searchPending?.() ?? false;
+  const optionId = (entry: Command) => `${listId}-${encodeURIComponent(entry.id)}`;
+
   createEffect(() => {
     if (!command.isOpen()) return;
-    command.search();
+    orderedCommands();
     setSelectedIndex(0);
+    if (resultsRef) resultsRef.scrollTop = 0;
   });
 
-  const handleKeyDown = (e: KeyboardEvent) => {
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (event.isComposing || event.keyCode === 229) return;
     // Mirror CommandContext behavior: allow the palette keybind to toggle/close while open.
-    if (matchKeybind(e, floe.config.commands.palette.keybind)) {
-      e.preventDefault();
+    if (matchKeybind(event, floe.config.commands.palette.keybind)) {
+      event.preventDefault();
       command.close();
       return;
     }
 
-    const filtered = command.filteredCommands();
-
-    switch (e.key) {
-      case 'ArrowDown': {
-        e.preventDefault();
-        const len = filtered.length;
-        if (len <= 0) return;
-        setSelectedIndex((i) => Math.max(0, Math.min(i + 1, len - 1)));
-        break;
-      }
-      case 'ArrowUp': {
-        e.preventDefault();
-        const len = filtered.length;
-        if (len <= 0) return;
-        setSelectedIndex((i) => Math.max(0, Math.min(i - 1, len - 1)));
-        break;
-      }
-      case 'Enter':
-        e.preventDefault();
-        if (filtered[selectedIndex()]) {
-          command.execute(filtered[selectedIndex()].id);
-        }
-        break;
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      const entry = selected();
+      if (entry && !searchPending()) command.execute(entry.id);
+      return;
     }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    const last = orderedCommands().length - 1;
+    if (last < 0 || searchPending()) return;
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+    setSelectedIndex((index) => Math.max(0, Math.min(index + step, last)));
+    resultsRef?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
   };
-
-  const groupedCommands = createMemo(() => {
-    const filtered = command.filteredCommands();
-    const groups = new Map<string, Array<{ cmd: Command; index: number }>>();
-
-    filtered.forEach((cmd, index) => {
-      const category = cmd.category ?? 'Commands';
-      const group = groups.get(category);
-      if (group) {
-        group.push({ cmd, index });
-      } else {
-        groups.set(category, [{ cmd, index }]);
-      }
-    });
-
-    return Array.from(groups.entries());
-  });
 
   return (
     <Show when={palettePresence.mounted()}>
@@ -111,11 +102,12 @@ export function CommandPalette(props: CommandPaletteProps = {}) {
         {/* Backdrop */}
         <div
           class={cn(
-            'fixed inset-0 bg-[color-mix(in_srgb,var(--background)_62%,transparent)] backdrop-blur-[2px]',
+            'fixed inset-0',
             'floe-floating-presence floe-floating-backdrop',
             props.zIndex === undefined && 'z-50'
           )}
           style={{ 'z-index': props.zIndex }}
+          data-floe-dialog-backdrop
           data-floating-presence={palettePresence.state()}
           aria-hidden={palettePresence.exiting() ? 'true' : undefined}
           onClick={() => command.close()}
@@ -127,7 +119,7 @@ export function CommandPalette(props: CommandPaletteProps = {}) {
           class={cn(
             'fixed left-1/2 top-[20%] -translate-x-1/2',
             props.zIndex === undefined && 'z-50',
-            'w-full max-w-xl',
+            'w-[calc(100%-1.5rem)] max-w-xl max-h-[75dvh] flex flex-col',
             'bg-popover text-popover-foreground',
             'rounded-panel',
             'border border-[var(--floe-line)]',
@@ -137,90 +129,109 @@ export function CommandPalette(props: CommandPaletteProps = {}) {
           )}
           style={{ 'z-index': props.zIndex }}
           data-floe-surface="floating"
+          role="dialog"
+          aria-modal="true"
+          inert={palettePresence.exiting()}
+          aria-label={floe.config.strings.topBar.searchPlaceholder}
           data-floating-presence={palettePresence.state()}
           aria-hidden={palettePresence.exiting() ? 'true' : undefined}
-          onKeyDown={handleKeyDown}
         >
           {/* Search input */}
           <div
             data-floe-input-surface
-            class="flex items-center gap-3 px-4 border-b border-[var(--floe-line)]"
+            class="flex shrink-0 items-center gap-3 px-4 border-b border-[var(--floe-line)]"
           >
             <Search class="w-4 h-4 text-[var(--floe-ink-quiet)] flex-shrink-0" />
             <input
-              ref={inputRef}
               type="text"
+              role="combobox"
+              aria-label={floe.config.strings.commandPalette.placeholder}
+              aria-controls={listId}
+              aria-expanded={command.isOpen()}
+              aria-autocomplete="list"
+              aria-activedescendant={selected() ? optionId(selected()) : undefined}
+              autocomplete="off"
+              onKeyDown={handleKeyDown}
               placeholder={floe.config.strings.commandPalette.placeholder}
               class={cn(
-                'flex-1 h-12 bg-transparent',
-                'text-[length:var(--floe-type-body)] leading-[var(--floe-line-body)]',
-                'placeholder:text-[var(--floe-ink-ghost)]',
+                'flex-1 min-w-0 h-12 bg-transparent',
+                'text-base sm:text-[length:var(--floe-type-heading-sm)] leading-[var(--floe-line-body)]',
+                'placeholder:text-[var(--floe-field-placeholder)]',
                 'focus:outline-none'
               )}
               value={command.search()}
               onInput={(e) => command.setSearch(e.currentTarget.value)}
             />
-            <kbd class={KBD}>{floe.config.strings.commandPalette.esc}</kbd>
+            <button
+              type="button"
+              class="cursor-pointer rounded-sm p-1 hover:bg-[var(--floe-state-hover)]"
+              onClick={command.close}
+            >
+              <kbd class={KBD}>{floe.config.strings.commandPalette.esc}</kbd>
+            </button>
           </div>
 
           {/* Results */}
-          <div class="max-h-80 overflow-y-auto overscroll-contain py-2">
-            <Show
-              when={command.filteredCommands().length > 0}
-              fallback={
-                <div class="px-4 py-10 text-center text-[length:var(--floe-type-supporting)] text-[var(--floe-ink-soft)]">
-                  {floe.config.strings.commandPalette.empty}
-                </div>
-              }
-            >
-              <For each={groupedCommands()}>
-                {([category, commands]) => (
-                  <div>
-                    <div class="px-3 pt-3 pb-1 text-[length:var(--floe-type-caption)] font-semibold uppercase tracking-[0.06em] text-[var(--floe-ink-quiet)]">
+          <div
+            ref={resultsRef}
+            id={listId}
+            role="listbox"
+            aria-label={floe.config.strings.topBar.searchPlaceholder}
+            aria-busy={searchPending()}
+            class="min-h-0 max-h-80 overflow-y-auto overscroll-contain p-1.5 scroll-py-1.5 empty:p-0"
+          >
+            <For each={groupedCommands()}>
+              {([category, commands]) => (
+                <div role={category ? 'group' : undefined} aria-label={category || undefined}>
+                  <Show when={category}>
+                    <div class="px-2.5 pt-2 pb-1 text-caption font-semibold uppercase tracking-[var(--floe-tracking-caps)] text-[var(--floe-ink-quiet)]">
                       {category}
                     </div>
-                    <For each={commands}>
-                      {(entry) => {
-                        return (
-                          <button
-                            type="button"
-                            class={cn(
-                              'w-full flex items-center gap-3 px-3 mx-1 rounded-sm',
-                              'min-h-[var(--floe-row-height)] cursor-pointer',
-                              'text-[length:var(--floe-type-control)] leading-[var(--floe-line-control)]',
-                              'text-[var(--floe-ink-soft)] hover:text-foreground',
-                              'focus:outline-none',
-                              selectedIndex() === entry.index &&
-                                'bg-[var(--floe-state-selected)] text-foreground'
-                            )}
-                            onClick={() => command.execute(entry.cmd.id)}
-                            onMouseEnter={() => setSelectedIndex(entry.index)}
-                          >
-                            <Show when={entry.cmd.icon}>
-                              <span class="w-4 h-4 flex items-center justify-center text-[var(--floe-ink-quiet)]">
-                                <Dynamic component={entry.cmd.icon} class="w-4 h-4" />
-                              </span>
-                            </Show>
-                            <div class="flex-1 text-left">
-                              <span>{entry.cmd.title}</span>
-                              <Show when={entry.cmd.description}>
-                                <span class="ml-2 text-[length:var(--floe-type-caption)] text-[var(--floe-ink-quiet)]">
-                                  {entry.cmd.description}
-                                </span>
-                              </Show>
-                            </div>
-                            <Show when={entry.cmd.keybind}>
-                              <kbd class={KBD}>{command.getKeybindDisplay(entry.cmd.keybind!)}</kbd>
-                            </Show>
-                          </button>
-                        );
-                      }}
-                    </For>
-                  </div>
-                )}
-              </For>
-            </Show>
+                  </Show>
+                  <For each={commands}>
+                    {(entry) => (
+                      <div
+                        id={optionId(entry)}
+                        role="option"
+                        aria-selected={selected() === entry}
+                        class={cn(
+                          'flex items-center gap-2.5 px-2.5 py-1.5 rounded-control cursor-pointer',
+                          'min-h-[var(--floe-row-height)] text-sm',
+                          selected() === entry &&
+                            'bg-[var(--floe-state-selected)] text-[var(--floe-selected-ink)]'
+                        )}
+                        onPointerMove={(event) => {
+                          if (event.pointerType === 'mouse' && selected() !== entry) {
+                            setSelectedIndex(orderedCommands().indexOf(entry));
+                          }
+                        }}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => !searchPending() && command.execute(entry.id)}
+                      >
+                        <Show when={entry.icon}>
+                          <Dynamic component={entry.icon} class="size-4 shrink-0" />
+                        </Show>
+                        <div class="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                          <span class="font-medium">{entry.title}</span>
+                          <Show when={entry.description}>
+                            <div class="text-xs text-[var(--floe-ink-soft)]">{entry.description}</div>
+                          </Show>
+                        </div>
+                        <Show when={entry.keybind}>
+                          <kbd class={KBD}>{command.getKeybindDisplay(entry.keybind!)}</kbd>
+                        </Show>
+                      </div>
+                    )}
+                  </For>
+                </div>
+              )}
+            </For>
           </div>
+          <Show when={!orderedCommands().length}>
+            <div role="status" class="px-4 py-10 text-center text-sm text-[var(--floe-ink-soft)]">
+              {floe.config.strings.commandPalette.empty}
+            </div>
+          </Show>
         </div>
       </Portal>
     </Show>

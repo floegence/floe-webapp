@@ -16,7 +16,7 @@ export interface CardProps extends JSX.HTMLAttributes<HTMLDivElement> {
  * Card — a plane, not a box.
  *
  * Separation comes from the fill step against the canvas and from the gutter
- * around it; the card itself carries no contour and no resting shadow. That is
+ * around it; the card itself carries a quiet seam and no resting shadow. That is
  * what keeps a page of cards calm instead of drawing a grid of rectangles.
  */
 export function Card(props: CardProps) {
@@ -26,20 +26,20 @@ export function Card(props: CardProps) {
 
   return (
     <div
-      data-floe-surface={variant() === 'well' ? 'inset' : undefined}
+      data-floe-surface={variant() === 'well' ? 'inset' : variant() === 'default' ? 'flat' : undefined}
       data-floe-card-variant={variant()}
       data-floe-interactive={variant() === 'interactive' ? 'lift' : undefined}
       class={cn(
         'rounded-card',
         'bg-card text-card-foreground',
         'duration-[var(--floe-duration-base)] ease-[var(--floe-ease-out)]',
-        variant() === 'default' && 'border border-transparent',
+        variant() === 'default' && 'border border-[var(--floe-line)]',
         variant() === 'well' && 'bg-[var(--floe-well)] border border-transparent',
         /* The rise and its shadow live in the interaction contract
          * (`data-floe-interactive='lift'` in language.css), so every clickable
          * plane in the app travels the same pixel through the same token. The
          * class string keeps only what is specific to this card. */
-        variant() === 'interactive' && 'border border-transparent cursor-pointer',
+        variant() === 'interactive' && 'border border-[var(--floe-line)] hover:border-[var(--floe-accent-line)] cursor-pointer',
         local.class
       )}
       {...rest}
@@ -67,7 +67,7 @@ export function CardTitle(props: CardTitleProps) {
   return (
     <h3
       class={cn(
-        'text-[length:var(--floe-type-body)] font-semibold leading-[var(--floe-line-heading)] tracking-[var(--floe-tracking-tight)]',
+        'text-[length:var(--floe-type-heading-sm)] font-semibold leading-[var(--floe-line-heading)] tracking-[var(--floe-tracking-tight)]',
         local.class
       )}
       {...rest}

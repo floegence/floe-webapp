@@ -322,7 +322,7 @@ export function Dropdown(props: DropdownProps) {
                 ? 'absolute z-20 min-w-36'
                 : 'fixed z-50 min-w-36',
               'bg-popover text-popover-foreground p-1',
-              'rounded-panel border border-[var(--floe-line)]',
+              'rounded-group border border-[var(--floe-line)]',
               'shadow-[var(--floe-elevation-float)]',
               'floe-floating-presence floe-floating-menu'
             )}
@@ -498,7 +498,7 @@ function DropdownMenuItem(props: DropdownMenuItemProps) {
             'min-h-[var(--floe-row-height)] rounded-sm',
             'text-[length:var(--floe-type-control)] leading-[var(--floe-line-control)]',
             'focus:outline-none',
-            props.item.tone === 'danger' ? 'text-error' : 'text-[var(--floe-ink-soft)]',
+            props.item.tone === 'danger' ? 'text-error' : 'text-popover-foreground',
             props.item.disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
           )}
           role="menuitem"
@@ -550,7 +550,7 @@ function DropdownMenuItem(props: DropdownMenuItemProps) {
                 ? 'absolute z-20 min-w-36'
                 : 'fixed z-50 min-w-36',
               'bg-popover text-popover-foreground p-1',
-              'rounded-panel border border-[var(--floe-line)]',
+              'rounded-group border border-[var(--floe-line)]',
               'shadow-[var(--floe-elevation-float)]',
               'floe-floating-presence floe-floating-menu floe-floating-submenu'
             )}

@@ -36,7 +36,7 @@ export function TopBar(props: TopBarProps) {
       style={{ 'background-color': 'var(--activity-bar)', 'border-bottom-color': 'var(--top-bar-border)' }}
       aria-label={props.ariaLabel}
     >
-      <div class="h-10 flex items-center gap-2 px-3">
+      <div class="h-10 flex items-center gap-1.5 px-2 sm:gap-3 sm:px-2.5">
         {/* Logo */}
         <div class="flex items-center gap-2 flex-shrink-0">
           {props.logo || (
@@ -53,19 +53,22 @@ export function TopBar(props: TopBarProps) {
         <Show when={props.accessory} keyed fallback={<button
           type="button"
           disabled={!paletteEnabled()}
+          aria-label={floe.config.strings.topBar.searchPlaceholder}
+          aria-haspopup="dialog"
+          aria-expanded={command.isOpen()}
           class={cn(
-            'flex-1 max-w-sm flex items-center gap-2 h-[26px] px-2.5',
+            'min-w-0 size-8 sm:h-7 sm:flex-1 sm:max-w-sm flex items-center justify-center gap-2 sm:px-2.5',
             paletteEnabled() ? 'cursor-pointer' : 'cursor-not-allowed',
-            'text-caption text-[var(--floe-ink-soft)] tracking-tight',
-            'bg-[var(--floe-well)] hover:bg-[var(--floe-well-strong)] rounded-control',
-            'border border-[var(--floe-line)]',
+            'text-xs text-[var(--floe-ink-soft)]',
+            'sm:bg-[var(--floe-plane-raised)] hover:bg-[var(--floe-state-hover)] hover:text-foreground rounded-control',
+            'border border-transparent sm:border-[var(--floe-line)] hover:border-[var(--floe-line-strong)]',
             'transition-[background-color,border-color,color] duration-[var(--floe-duration-fast)] ease-[var(--floe-ease-in-out)]',
             'focus:outline-none focus-visible:ring-1 focus-visible:ring-ring',
             !paletteEnabled() && 'opacity-50 hover:bg-transparent'
           )}
           onClick={() => paletteEnabled() && command.open()}
         >
-          <Search class="w-3 h-3 shrink-0" />
+          <Search class="size-4 sm:size-3.5 shrink-0" />
           <span class="flex-1 text-left hidden sm:inline truncate">{floe.config.strings.topBar.searchPlaceholder}</span>
           <Show when={paletteEnabled()}>
             <kbd class="hidden md:inline text-caption px-1 py-0.5 rounded-xs bg-background/60 border border-[var(--floe-line)] font-mono shrink-0 leading-none">
@@ -77,7 +80,7 @@ export function TopBar(props: TopBarProps) {
         </Show>
 
         {/* Actions */}
-        <div class="flex items-center gap-0.5">{props.actions}</div>
+        <div class="ms-auto flex items-center gap-1">{props.actions}</div>
       </div>
     </header>
   );

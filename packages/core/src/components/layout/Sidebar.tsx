@@ -87,7 +87,7 @@ export function SidebarSection(props: SidebarSectionProps) {
   return (
     <section class={cn('flex flex-col', props.class)}>
       {props.title && (
-        <div class="flex items-center justify-between px-2.5 py-2 text-caption font-semibold uppercase tracking-wider text-[var(--floe-ink-quiet)]">
+        <div class="flex items-center justify-between px-2.5 py-2 text-caption font-semibold tracking-[var(--floe-tracking-caps)] uppercase text-[var(--floe-ink-quiet)]">
           <span>{props.title}</span>
           {props.actions}
         </div>
@@ -115,15 +115,16 @@ export function SidebarItem(props: SidebarItemProps) {
       type="button"
       data-floe-interactive="row"
       data-selected={props.active ? 'true' : undefined}
+      aria-current={props.active ? 'true' : undefined}
       class={cn(
-        'group w-full min-h-[var(--floe-row-height)] flex items-center gap-2 pl-2.5 pr-2 mx-1 rounded-sm',
+        'group w-full min-h-[var(--floe-row-height)] flex items-center gap-2.5 ps-2.5 pe-2 rounded-control',
         'text-[length:var(--floe-type-control)] leading-[var(--floe-line-control)] cursor-pointer',
         'text-[var(--floe-ink-soft)]',
         'focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring',
-        props.active && 'text-foreground font-medium',
+        props.active && 'font-semibold',
         props.class
       )}
-      style={{ 'padding-left': props.indent ? `${10 + props.indent * 10}px` : undefined }}
+      style={{ 'padding-inline-start': props.indent ? `${10 + props.indent * 10}px` : undefined }}
       onClick={() => props.onClick?.()}
     >
       {props.icon && (
@@ -131,14 +132,14 @@ export function SidebarItem(props: SidebarItemProps) {
           class={cn(
             'flex-shrink-0 w-4 h-4 transition-colors duration-[var(--floe-duration-fast)] ease-[var(--floe-ease-out)]',
             props.active
-              ? 'text-[var(--floe-ink-soft)]'
+              ? 'text-[var(--floe-selected-ink)]'
               : 'text-[var(--floe-ink-quiet)] group-hover:text-[var(--floe-ink)]'
           )}
         >
           {props.icon}
         </span>
       )}
-      <span class="flex-1 truncate text-left">{props.children}</span>
+      <span class="flex-1 truncate text-start">{props.children}</span>
     </button>
   );
 }

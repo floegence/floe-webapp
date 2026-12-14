@@ -10,7 +10,7 @@ const mixWhite = (rgb: RGB, amount: number) =>
   rgb.map((v) => Math.round(v + (255 - v) * amount)) as RGB;
 const css = (rgb: RGB) => `rgb(${rgb.join(' ')})`;
 
-function lab(rgb: RGB): RGB {
+export function oklab(rgb: readonly [number, number, number]): RGB {
   const [r, g, b] = rgb.map(linear);
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
@@ -23,7 +23,7 @@ function lab(rgb: RGB): RGB {
 }
 
 function textInk(foreground: RGB, lightness: number): RGB {
-  const [, a, b] = lab(foreground);
+  const [, a, b] = oklab(foreground);
   const scale = Math.min(1, 0.03 / Math.max(Math.hypot(a, b), 1e-10));
   const x = a * scale,
     y = b * scale;
@@ -94,8 +94,8 @@ export function createProgressTokens(
     primaryBase = primaryBase.map((v) => Math.round(v * scale)) as RGB;
   } else {
     const delta = (amount: number) => {
-      const a = lab(primaryBase),
-        b = lab(mixWhite(primaryBase, amount));
+      const a = oklab(primaryBase),
+        b = oklab(mixWhite(primaryBase, amount));
       return Math.hypot(...a.map((v, i) => v - b[i]));
     };
     while (delta(1) < 0.105) primaryBase = primaryBase.map((v) => Math.floor(v * 0.99)) as RGB;

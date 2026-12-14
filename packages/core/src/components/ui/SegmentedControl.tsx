@@ -228,7 +228,7 @@ export function SegmentedControl(props: SegmentedControlProps) {
       data-floe-surface="inset"
       data-floe-surface-part="rail"
       class={cn(
-        'floe-segmented-control relative inline-flex items-center border',
+        'floe-segmented-control relative inline-flex w-fit max-w-full items-center border',
         'rounded-group',
         'text-[length:var(--floe-type-control)] leading-[var(--floe-line-control)]',
         styles().container,

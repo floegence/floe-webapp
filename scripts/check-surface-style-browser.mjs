@@ -144,12 +144,11 @@ try {
           `${entry}/${theme.name}/${label}: visible focus`
         );
         assert.ok(!result.samples.at(-1).transition.includes('box-shadow'));
-        if (theme.name !== 'hc-light')
-          assert.equal(
-            result.samples.at(-1).topColor,
-            result.samples.at(-1).bottomColor,
-            `${entry}/${theme.name}/${label}: uniform focus edges retain the native raster path`
-          );
+        assert.equal(
+          result.samples.at(-1).topColor,
+          result.samples.at(-1).bottomColor,
+          `${entry}/${theme.name}/${label}: uniform focus edges retain the native raster path`
+        );
       }
     }
 

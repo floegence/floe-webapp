@@ -215,8 +215,8 @@ function FolderTreeItem(props: TreeItemProps) {
         class={cn(
           'group flex items-center w-full min-h-[var(--floe-row-height)] py-1 text-[length:var(--floe-type-control)] leading-[var(--floe-line-control)]',
           'transition-[background-color,box-shadow] duration-[var(--floe-duration-fast)] ease-out',
-          'hover:bg-sidebar-accent/60',
-          isActive() && 'bg-sidebar-accent text-sidebar-accent-foreground font-medium',
+          !isActiveDropTarget() && !isActive() && 'hover:bg-[var(--floe-state-hover)]',
+          isActive() && 'bg-[var(--floe-state-selected)] text-[var(--floe-selected-ink)] font-medium',
           // Drop target styling - enhanced visual feedback
           isActiveDropTarget() && isValidDropTarget() && [
             'bg-primary/15 outline outline-2 outline-primary/60',
@@ -251,6 +251,7 @@ function FolderTreeItem(props: TreeItemProps) {
         <button
           type="button"
           {...fileBrowserTouchTargetAttrs}
+          aria-current={isActive() ? 'location' : undefined}
           onClick={handleNavigate}
           onContextMenu={handleContextMenu}
           onPointerDown={handlePointerDown}

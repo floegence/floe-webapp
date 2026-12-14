@@ -18,6 +18,8 @@ try {
     assert.equal(await tabs.count(), 9);
     const header = root.locator('[data-floe-floating-window-titlebar]');
     assert.ok(Math.abs((await header.boundingBox()).height - 32) < .1);
+    const labelWidth = await tabs.first().locator('span.truncate').evaluate(label => label.getBoundingClientRect().width);
+    assert.ok(labelWidth >= 24, `${entry}/${mode}/${width}: document label has ${labelWidth}px`);
     const initial = await root.boundingBox();
     const editor = root.locator('textarea').first();
     if (await editor.count()) await editor.fill('Preserved draft');

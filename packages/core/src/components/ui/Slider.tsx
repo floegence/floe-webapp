@@ -23,7 +23,7 @@ export function Slider(props: SliderProps) {
       aria-valuetext={
         local.valueText && props.value !== undefined ? local.valueText(Number(props.value)) : undefined
       }
-      class={cn('w-full accent-primary cursor-pointer disabled:opacity-50', local.class)}
+      class={cn('w-full accent-[var(--ring)] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50', local.class)}
       onChange={(event) => local.onValueChange?.(event.currentTarget.valueAsNumber)}
     />
   );

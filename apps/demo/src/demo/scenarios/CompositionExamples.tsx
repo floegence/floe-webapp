@@ -9,6 +9,8 @@ import {
   DataPieChart,
   Dialog,
   FeedbackIndicator,
+  FormField,
+  FormLabel,
   Input,
   LinearProgress,
   Select,
@@ -142,11 +144,10 @@ export function CompositionExamples() {
             </CardHeader>
             <CardContent class="pt-4">
               <form onSubmit={create} class="space-y-4">
-                <label class="block space-y-1 text-xs">
-                  <span>Project name</span>
+                <FormField>
+                  <FormLabel>Project name</FormLabel>
                   <Input
                     ref={projectInput}
-                    aria-label="Project name"
                     placeholder="release-preview"
                     value={name()}
                     disabled={saving()}
@@ -156,14 +157,10 @@ export function CompositionExamples() {
                     }}
                     error={nameError() || undefined}
                   />
-                </label>
-                <div class="scenario-project-visibility space-y-1 text-xs">
-                  <span class="block" id="composition-visibility-label">
-                    Visibility
-                  </span>
+                </FormField>
+                <FormField>
+                  <FormLabel>Visibility</FormLabel>
                   <Select
-                    class="w-full"
-                    ariaLabelledBy="composition-visibility-label"
                     value={visibility()}
                     onChange={setVisibility}
                     disabled={saving()}
@@ -173,7 +170,7 @@ export function CompositionExamples() {
                       { value: 'public', label: 'Public' },
                     ]}
                   />
-                </div>
+                </FormField>
                 <p class="text-caption text-[var(--floe-ink-soft)]">
                   Creates a local example project. No account or remote resource is created.
                 </p>

@@ -9,7 +9,7 @@ Floe Webapp is not a dashboard skin. It is a composable application shell for se
 The visual system should feel like a workbench:
 
 - **Quiet chrome:** navigation, status, search, and shell structure stay visually disciplined so the product's actual work surface can lead.
-- **Precise contrast:** light mode reads like warm paper and blue-black ink; dark mode reads like cool ink and high-clarity type.
+- **Precise contrast:** quiet surfaces support crisp type, distinct navigation and deliberate action color.
 - **Adaptive density:** the system must support file trees, editors, chat, metrics, settings, and mobile navigation without changing personality.
 - **Measured richness:** gradients, glass, shimmer, and spotlight treatments are allowed, but only as intentional emphasis on premium or transitional surfaces, never as the baseline language of the shell.
 
@@ -19,10 +19,26 @@ This is a framework design system, not a single-screen brand campaign. The shell
 
 ## 2. Colors & Surface Philosophy
 
-The palette is built around two complementary atmospheres:
+Classic is a paired palette, not a hue applied to every plane:
 
-- **Light Theme:** warm paper `--background` (`hsl(34 24% 94%)`) with deep blue-black ink `--foreground` (`hsl(214 26% 17%)`), stepped through soft clay-gray rails and off-white panels.
-- **Dark Theme:** blue-black ink `--background` (`hsl(222 30% 8%)`) with near-white text `--foreground` (`hsl(210 20% 98%)`).
+- **Classic Light:** mist-grey canvas `#f6f7fb`, white reading planes and dark ink `#1e2538`. Iris marks primary actions; deep teal marks location.
+- **Classic Dark:** midnight canvas `#11131d`, slate-blue cards and pale ink `#eff1fa`. Periwinkle actions and sea-glass navigation preserve the same hierarchy without simply inverting light mode.
+
+| Job | Authority | Use |
+| --- | --- | --- |
+| Layers | `--activity-bar`, `--sidebar`, `--background`, `--card`, `--popover` | Separate tools, navigation and reading surfaces by tone rather than more separators. |
+| Action | `--primary` and `--primary-foreground` | The next action, compact committed controls and their marks. |
+| Location | `--activity-bar-foreground-active`, `--sidebar-accent-foreground` | `--floe-state-selected` and `--floe-selected-ink` on tabs, lists and navigation. Keep hover neutral; reserve stronger fill for small active plates and hovered selections. |
+| Focus | `--ring`, `--sidebar-ring` | Keyboard position remains distinct from persistent selection. Text editing uses the existing border only. |
+| Reading | Inline code, selection, editor syntax and terminal pairs | Avoid tinting ordinary copy. Text selection is independent of row selection. |
+| Meaning | Success, warning, error, info | Retain familiar status families even when the accent changes. |
+| Data | `--chart-1` through `--chart-5` | Independent categorical series. Chart overrides never recolor controls or syntax. |
+
+Paper and Meadow contrast a warm neutral canvas with cooler tools. Forest and Ocean vary the temperature of actions and navigation. Porcelain stays deliberately neutral; editor palettes keep their characteristic syntax. Do not add status colors merely to decorate a surface.
+
+High Contrast Light (`hc-light`) and Dark (`hc-dark`) share one accessibility contract. Use opaque selected faces with inverse labels, visible card and field contours, and a separate focus color. Keep the same spacing, radii and target sizes. A field's existing border must contrast with its surroundings and visibly change on focus. The feature is portable; host-forced colors always take precedence.
+
+The preset projection supplies the editor and thumbnail from the resolved shell roles. Compare palettes in **Foundation → Themes**, then try the same controls in **Scenarios**. Check all ten series pairs per palette (OKLab distance ≥ 0.08), chart marks on the canvas and cards (≥ 3:1), dark monitor series 2/4/5 (≥ 4.5:1), focus borders (≥ 3:1) and action labels including hover (≥ 4.5:1).
 
 Semantic color is mandatory. Shared components must consume exported tokens rather than ad hoc Tailwind colors or hard-coded hex values.
 
@@ -46,8 +62,8 @@ Unlike "no-line" systems, Floe allows 1px seams, but only when they carry struct
 
 Treat the application as a stack of functional surfaces rather than a pile of cards.
 
-- **Canvas:** `--background` for the main shell, top bar, and bottom status region.
-- **Navigation Rails:** `--activity-bar` for the compact left rail, `--sidebar` for tree/navigation panes.
+- **Canvas:** `--background` for the main shell and bottom status region.
+- **Navigation Rails:** `--activity-bar` for the compact left rail and top bar, `--sidebar` for tree/navigation panes.
 - **Content Modules:** `--card` and `--popover` for panels, dialogs, menus, and assistant bubbles.
 - **Embedded Contrast:** `--muted` and `--accent` for hover fills, search triggers, inactive buttons, and secondary states.
 - **Terminal Plane:** `--terminal-background` and `--terminal-foreground` for code-adjacent environments that need a distinct operational feel.
@@ -72,11 +88,10 @@ Floe typography is intentionally restrained. Authority comes from rhythm and con
 ### Key Scales
 
 - **Text XS:** `11px` for captions, helper text, dense metadata, and compact shell labels.
-- **Text SM:** `12px` for secondary content and most control labels.
-- **Text Base:** `14px` for default body copy.
-- **Text LG:** `16px` for stronger panel titles and emphasized body content.
-- **Text XL:** `18px` for section titles.
-- **Text 2XL:** `20px` for page titles.
+- **Supporting:** `12px` for secondary content.
+- **Control and body:** `13px` for labels, chat and workspace content.
+- **Headings:** `15px` for compact headings and `16px` for sections.
+- **Display:** `22px` for page titles.
 
 ### Typographic Guidance
 
@@ -137,7 +152,7 @@ Any draggable or resizable geometry surface must remain immediate under pointer 
 The shell is the product's frame and must remain stable across apps.
 
 - **Top Bar:** `40px` tall, quiet, token-based, with a muted command/search trigger and compact action area.
-- **Activity Bar:** a narrow left rail (`40px` on small screens, `48px` on medium+) with icon-first navigation and a left-edge active indicator.
+- **Activity Bar:** a narrow left rail (`40px` on small screens, `48px` on medium+) with icon-first navigation and a tinted active plate.
 - **Sidebar:** a dedicated structural plane using `--sidebar`, not just another card.
 - **Bottom Bar:** a minimal mono status strip for low-noise operational context.
 - **Mobile Tab Bar / Drawer:** on mobile, the shell should preserve the same IA with reduced chrome, not invent a separate aesthetic.
@@ -159,7 +174,7 @@ Floe uses panels for most working surfaces.
 - **Ghost:** minimal chrome for inline actions and shell controls.
 - **Destructive:** always consume `--error` / `--error-foreground`, never hand-picked reds.
 
-Buttons should stay compact, slightly rounded, and fast. The personality is precise rather than pillowy.
+Buttons use immediate color feedback instead of shrinking under the pointer. The default radius ladder is 8px for controls, 10px for groups, 14px for cards and 16px for panels and floating surfaces.
 
 ### Inputs
 
@@ -202,7 +217,7 @@ Floe allows a more cinematic mode for immersive selection and transitional UI.
 ### Do
 
 - **Do** use semantic tokens everywhere in shared UI.
-- **Do** preserve the warm-paper light theme and blue-black dark theme as the system's primary duality.
+- **Do** preserve the distinction between actions, navigation, focus and feedback across modes.
 - **Do** keep shell chrome compact and disciplined so product content can dominate.
 - **Do** use borders as structural seams, not decoration.
 - **Do** separate preview/live interaction state from committed application state for resize and drag flows.
@@ -222,4 +237,4 @@ Floe allows a more cinematic mode for immersive selection and transitional UI.
 
 ## Optional surface material
 
-`soft-neumorphic` extends The Quiet Workbench with static, shallow depth. `standard` remains the framework default. Color palettes and surface material are independent. Default cards and actions rise slightly; fields and selection wells are inset; floating shells replace their old shadow and blur. Tags, radio/checkbox/switch controls, progress, tabs and pagination use compact relief scaled to their density. Content and dense rows stay flat. Dark mode has its own carrying-plane and edge contrast. Explicit rich Card variants and tilt retain their existing treatments. See [Surface styles](docs/surface-style.md) for role, token, focus, and performance contracts.
+`soft-neumorphic` extends The Quiet Workbench with static, shallow depth. `standard` remains the framework default. Color palettes and surface material are independent. Tags, choice controls and progress use compact relief scaled to their density. Navigation stays flat: use one tonal face for a selected tab and one filled link for the current page, without a second marker or divider by default. Content and dense rows stay flat. Dark mode has its own carrying-plane and edge contrast. Explicit rich Card variants and tilt retain their existing treatments. See [Surface styles](docs/surface-style.md) for role, token, focus, and performance contracts.

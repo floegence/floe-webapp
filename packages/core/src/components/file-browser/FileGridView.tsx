@@ -617,6 +617,7 @@ function FileGridItem(props: FileGridItemProps) {
       type="button"
       data-file-browser-item-id={props.item.id}
       data-file-browser-item-path={props.item.path}
+      aria-pressed={isSelected()}
       {...fileBrowserTouchTargetAttrs}
       title={props.item.name}
       onClick={handleClick}
@@ -632,10 +633,11 @@ function FileGridItem(props: FileGridItemProps) {
         'transition-[background-color,transform,opacity,box-shadow] duration-[var(--floe-duration-fast)] ease-out',
         /* Hover is the fill, not a zoom: a tile that grows under the pointer
          * makes the grid shift. Press settles on the shared scale step. */
-        'hover:bg-[var(--floe-state-selected)]',
+        !isActiveDropTarget() && !isSelected() && 'hover:bg-[var(--floe-state-hover)]',
         'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
         'active:scale-[var(--floe-press-scale)]',
-        isSelected() && 'bg-[var(--floe-state-selected)] ring-2 ring-primary/50',
+        isSelected() && 'bg-[var(--floe-state-selected)] ring-1 ring-inset ring-[var(--floe-accent-line)]',
+        isSelected() && !isActiveDropTarget() && 'hover:bg-[var(--floe-state-selected-strong)]',
         // Drag state styling - being dragged items become translucent and shrink
         isBeingDragged() && 'opacity-40 scale-90',
         // Drop target styling - enhanced visual feedback for folders

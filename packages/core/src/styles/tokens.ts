@@ -54,9 +54,9 @@ export interface FloeMotionToken {
 }
 
 export const floeSharedCssVariables = {
-  '--radius': '0.625rem',
+  '--radius': '0.5rem',
   '--font-sans':
-    "'Inter', 'InterVariable', ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif",
+    "'Inter Variable', 'Inter', 'InterVariable', ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif",
   '--font-mono':
     "'JetBrains Mono', 'SFMono-Regular', 'Fira Code', 'SF Mono', Menlo, Monaco, Consolas, monospace",
   '--floe-type-caption': '0.6875rem',
@@ -77,11 +77,11 @@ export const floeSharedCssVariables = {
   '--floe-radius-xs': '0.25rem',
   '--floe-radius-sm': '0.375rem',
   '--floe-radius-md': '0.5rem',
-  '--floe-radius-control': '0.625rem',
-  '--floe-radius-group': '0.75rem',
-  '--floe-radius-card': '1rem',
-  '--floe-radius-panel': '1.25rem',
-  '--floe-radius-floating': '1.25rem',
+  '--floe-radius-control': '0.5rem',
+  '--floe-radius-group': '0.625rem',
+  '--floe-radius-card': '0.875rem',
+  '--floe-radius-panel': '1rem',
+  '--floe-radius-floating': '1rem',
   '--floe-tracking-tight': '-0.02em',
   '--floe-tracking-normal': '-0.011em',
   '--floe-tracking-caps': '0.06em',

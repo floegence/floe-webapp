@@ -13,6 +13,7 @@ const report = {
   entries: [],
   checks: [],
 };
+const isFlat = (shadow) => shadow === 'none' || shadow === 'rgba(0, 0, 0, 0) 0px 0px 0px 0px';
 const snapshot = () =>
   [
     ...document.querySelectorAll(
@@ -102,7 +103,7 @@ try {
         hollowFaces.every(
           (face) =>
             face.background === 'rgba(0, 0, 0, 0)' &&
-            (face.shadow === 'none' || face.shadow === 'rgba(0, 0, 0, 0) 0px 0px 0px 0px') &&
+            isFlat(face.shadow) &&
             face.border === '1px'
         ),
         `${mode}: unselected radios are hollow hairlines without blur`
@@ -128,30 +129,25 @@ try {
       );
       const tags = page.locator('.floe-tag');
       assert.ok((await tags.count()) >= 16);
-      for (const part of [
-        'badge',
-        'indicator',
-        'switch-track',
-        'progress-track',
-        'progress-circle',
-        'step',
-      ]) {
+      for (const part of ['badge', 'step']) {
         const shadows = await page
           .locator(`[data-floe-surface-part="${part}"]`)
           .evaluateAll((els) => els.map((el) => getComputedStyle(el).boxShadow));
-        assert.ok(
-          mode === 'dark'
-            ? shadows.every((s) => !s.includes('inset'))
-            : shadows.some((s) => s !== 'none' && !s.startsWith('rgba(0, 0, 0, 0)')),
-          `${mode}: ${part} follows the palette material`
-        );
+        assert.ok(shadows.some((shadow) => !isFlat(shadow)), `${mode}: ${part} retains elevation`);
+        assert.ok(shadows.every((shadow) => !shadow.includes('inset')), `${mode}: no inset lighting`);
+      }
+      for (const part of ['indicator', 'switch-track', 'progress-track', 'progress-circle']) {
+        const shadows = await page
+          .locator(`[data-floe-surface-part="${part}"]`)
+          .evaluateAll((els) => els.map((el) => getComputedStyle(el).boxShadow));
+        assert.ok(shadows.length > 0 && shadows.every(isFlat), `${mode}: ${part} stays flat`);
       }
       for (const part of ['switch-thumb', 'progress-fill']) {
         const shadows = await page
           .locator(`[data-floe-surface-part="${part}"][data-floe-surface="raised"]`)
           .evaluateAll((els) => els.map((el) => getComputedStyle(el).boxShadow));
         assert.ok(
-          shadows.length > 0 && shadows.every((shadow) => (shadow === 'none' || shadow === 'rgba(0, 0, 0, 0) 0px 0px 0px 0px')),
+          shadows.length > 0 && shadows.every(isFlat),
           `${mode}: moving ${part} uses its fixed track for depth`
         );
       }
@@ -283,17 +279,11 @@ try {
         await page.getByRole('radio', { name: 'Week', exact: true }).getAttribute('aria-checked'),
         'true'
       );
-      await page
+      const thirdPage = page
         .getByLabel('Pagination', { exact: true })
-        .getByRole('button', { name: '3', exact: true })
-        .click();
-      assert.equal(
-        await page
-          .getByLabel('Pagination', { exact: true })
-          .getByRole('button', { name: '3', exact: true })
-          .getAttribute('aria-current'),
-        'page'
-      );
+        .getByRole('button', { name: 'Page 3', exact: true });
+      await thirdPage.click();
+      assert.equal(await thirdPage.getAttribute('aria-current'), 'page');
       const tab = page.getByRole('tab', { name: 'Activity', exact: true });
       await tab.click();
       assert.equal(await tab.getAttribute('aria-selected'), 'true');
@@ -338,8 +328,9 @@ try {
       assert.equal(await menu.first().getAttribute('data-floe-surface'), 'floating');
       await page.keyboard.press('Escape');
       await page.locator('[data-gallery-variants] > summary').click();
-      const select = page.getByRole('button', { name: 'Local environment', exact: true });
+      const select = page.getByRole('combobox', { name: 'Deployment destination', exact: true });
       await select.scrollIntoViewIfNeeded();
+      assert.equal(await select.innerText(), 'Local environment');
       await page.keyboard.press('Tab');
       const fieldBefore = await select.evaluate((el) => {
         document.activeElement?.blur();
@@ -359,12 +350,9 @@ try {
         'Select uses the unchanged field boundary for keyboard focus'
       );
       await select.press('Enter');
-      await page.getByRole('menuitem', { name: 'Cloud environment', exact: true }).click();
-      await page.getByRole('button', { name: 'Cloud environment', exact: true }).waitFor();
-      assert.equal(
-        await page.getByRole('button', { name: 'Cloud environment', exact: true }).count(),
-        1
-      );
+      await page.getByRole('option', { name: 'Cloud environment', exact: true }).click();
+      assert.equal(await select.innerText(), 'Cloud environment');
+      assert.equal(await select.getAttribute('aria-expanded'), 'false');
       await page.screenshot({ path: resolve(output, `${entry}-C-${mode}-variants.png`) });
       await page.locator('[data-gallery-variants] > summary').click();
       for (const viewport of [
@@ -390,7 +378,7 @@ try {
     // Every built-in palette retains a distinguishable dark relief and explicit HC fallback.
     const palette = await open('current', entry, 'dark', 'soft-neumorphic');
     const themes = await palette.evaluate(() =>
-      window.surfaceFixture.themes.map(({ name, mode }) => ({ name, mode }))
+      window.surfaceFixture.themes.map(({ name, mode, features }) => ({ name, mode, highContrast: features?.includes('high-contrast') }))
     );
     let minFocusContrast = Infinity;
     for (const theme of themes) {
@@ -401,7 +389,7 @@ try {
       // Contrast checks use the settled carrying Card, whose palette transition
       // lasts 300 ms independently of immediate control selection feedback.
       await palette.waitForTimeout(400);
-      if (theme.name !== 'hc-light') {
+      {
         await palette.getByRole('textbox', { name: 'Gallery workspace', exact: true }).focus();
         await palette.waitForTimeout(180);
         const contrast = await palette
@@ -479,7 +467,7 @@ try {
           shadow: getComputedStyle(el).boxShadow,
           border: getComputedStyle(el).borderColor,
         }));
-      if (theme.name === 'hc-light') {
+      if (theme.highContrast) {
         assert.match(styles.shadow, /rgba\(0, 0, 0, 0\)/);
         await palette.keyboard.press('Tab');
         const toggle = palette.getByRole('switch', { name: 'Sync md', exact: true });
@@ -489,9 +477,7 @@ try {
           'solid',
           'high-contrast switch retains visible keyboard focus'
         );
-      } else if (theme.mode === 'dark') {
-        assert.ok(!styles.shadow.includes('inset'), `${theme.name}: no inset lighting`);
-      } else assert.ok(styles.shadow.includes('inset'), `${theme.name}: recessed control`);
+      } else assert.ok(isFlat(styles.shadow), `${theme.name}: checkbox stays shadow-free`);
     }
     await palette.emulateMedia({ forcedColors: 'active' });
     await palette.keyboard.press('Tab');

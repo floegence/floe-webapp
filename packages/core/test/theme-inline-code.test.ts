@@ -40,7 +40,7 @@ describe('inline code theme palette', () => {
     const tokens = preset.semanticTokens!;
     const foreground = tokens['--inline-code-foreground']!;
     const background = tokens['--inline-code-background']!;
-    expect(contrast(foreground, background)).toBeGreaterThanOrEqual(preset.name === 'hc-light' ? 7 : 4.5);
+    expect(contrast(foreground, background)).toBeGreaterThanOrEqual(preset.features?.includes('high-contrast') ? 7 : 4.5);
     expect(contrast(background, tokens['--background']!)).toBeLessThan(1.2);
     if (!preset.inheritsBaseTokens) {
       expect(preset.tokens?.[preset.mode === 'dark' ? 'dark' : 'light']?.['--inline-code-foreground']).toBe(foreground);

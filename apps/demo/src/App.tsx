@@ -968,7 +968,7 @@ export function App() {
   const demoFloeConfig = {
     storage: { namespace: 'floe-demo-notes' },
     layout: {
-      sidebar: { defaultActiveTab: 'showcase' },
+      sidebar: { defaultActiveTab: 'showcase', defaultWidth: 264 },
     },
     theme: {
       defaultPreset: 'default',

@@ -65,7 +65,15 @@ async function resetOverlayEvents(page) {
     window.overlayEvents = [];
   });
 }
-async function overlayEvents(page) {
+async function overlayEvents(page, selector) {
+  await page.waitForFunction(
+    (selector) => ['opacity', 'transform'].every((property) =>
+      window.overlayEvents.some((event) => event.classes.includes(selector) &&
+        event.property === property && event.type === 'transitionend')
+    ),
+    selector,
+    { timeout: 1000 }
+  );
   return page.evaluate(() => window.overlayEvents);
 }
 function checkMotion(name, events, selector, phase) {
@@ -173,7 +181,11 @@ try {
         await page.keyboard.press('Space');
         await page.waitForTimeout(25);
       }
-      await page.waitForTimeout(170);
+      await page.waitForFunction(
+        (input) => input.nextElementSibling.firstElementChild.getAnimations().length === 0,
+        await rapidSwitch.elementHandle(),
+        { timeout: 1000 }
+      );
       const rapidState = await rapidSwitch.evaluate((el) => ({
         checked: el.checked,
         translate: getComputedStyle(el.nextElementSibling.firstElementChild).translate,
@@ -213,8 +225,7 @@ try {
       ]) {
         await resetOverlayEvents(page);
         await page.getByRole('button', { name: label, exact: true }).click();
-        await page.waitForTimeout(280);
-        const enter = await overlayEvents(page);
+        const enter = await overlayEvents(page, selector);
         checkMotion(`${name}/${kind}`, enter, selector, 'enter');
         if (kind === 'dialog') {
           const blur = await page
@@ -225,15 +236,13 @@ try {
         }
         await resetOverlayEvents(page);
         await page.keyboard.press('Escape');
-        await page.waitForTimeout(250);
-        const exit = await overlayEvents(page);
+        const exit = await overlayEvents(page, selector);
         checkMotion(`${name}/${kind}`, exit, selector, 'exit');
         report.samples.push({ name, kind, enter, exit });
       }
       await resetOverlayEvents(page);
       await page.evaluate(() => window.surfaceFixture.setWindows(true));
-      await page.waitForTimeout(300);
-      const enter = await overlayEvents(page);
+      const enter = await overlayEvents(page, 'floe-floating-window-motion');
       checkMotion(`${name}/window`, enter, 'floe-floating-window-motion', 'enter');
       const windowContainment = await page
         .locator('[data-floe-geometry-surface="floating-window"]')
@@ -268,8 +277,7 @@ try {
       await page.waitForTimeout(220);
       await resetOverlayEvents(page);
       await page.evaluate(() => window.surfaceFixture.setWindows(false));
-      await page.waitForTimeout(250);
-      const exit = await overlayEvents(page);
+      const exit = await overlayEvents(page, 'floe-floating-window-motion');
       checkMotion(`${name}/window`, exit, 'floe-floating-window-motion', 'exit');
       report.samples.push({ name, kind: 'window', enter, exit, windowContainment });
       check(`${name}: no browser errors`, () => assert.deepEqual(pageErrors, []));

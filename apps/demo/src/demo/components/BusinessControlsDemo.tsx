@@ -67,19 +67,25 @@ export function BusinessControlsDemo() {
   return (
     <LocaleProvider value={locale()}>
       <div class="space-y-6" dir={locale().direction}>
-        <div class="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => setRtl(!rtl())}>
+        <Breadcrumb
+          items={[
+            { id: 'home', label: 'Workspace', href: '#' },
+            { id: 'current', label: 'Business controls' },
+          ]}
+        />
+        <div class="flex flex-wrap items-center gap-2">
+          <Button variant={rtl() ? 'primary' : 'outline'} aria-pressed={rtl()} onClick={() => setRtl(!rtl())}>
             Toggle direction
           </Button>
-          <Button variant="outline" onClick={() => setPending(!pending())}>
+          <Button variant={pending() ? 'primary' : 'outline'} aria-pressed={pending()} onClick={() => setPending(!pending())}>
             Toggle loading
           </Button>
-          <Button variant="outline" onClick={() => setRemoteError(!remoteError())}>
+          <Button variant={remoteError() ? 'primary' : 'outline'} aria-pressed={remoteError()} onClick={() => setRemoteError(!remoteError())}>
             Toggle error
           </Button>
         </div>
-        <section class="space-y-2">
-          <h2 class="text-base font-semibold">Contextual question</h2>
+        <section class="flex flex-wrap items-center justify-between gap-2 rounded-group border border-[var(--floe-line)] bg-card p-4">
+          <h2 class="text-sm font-semibold">Contextual question</h2>
           <Button
             variant="outline"
             onClick={(event) => {
@@ -90,7 +96,7 @@ export function BusinessControlsDemo() {
           >
             Ask about this project
           </Button>
-          <output class="block text-caption" aria-label="Last submitted question">
+          <output class="w-full break-words text-xs empty:hidden" aria-label="Last submitted question">
             {lastPrompt()}
           </output>
           <PromptCard
@@ -113,14 +119,8 @@ export function BusinessControlsDemo() {
             }}
           />
         </section>
-        <Breadcrumb
-          items={[
-            { id: 'home', label: 'Workspace', href: '#' },
-            { id: 'current', label: 'Business controls' },
-          ]}
-        />
-        <div class="grid min-w-0 gap-6 lg:grid-cols-2">
-          <section class="min-w-0 space-y-3">
+        <div class="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,21rem),1fr))] gap-4">
+          <section class="min-w-0 space-y-4 rounded-card border border-[var(--floe-line)] bg-card p-4">
             <h2 class="text-base font-semibold">Project settings</h2>
             <Form
               id="business-form"
@@ -177,7 +177,7 @@ export function BusinessControlsDemo() {
               </output>
             </Form>
           </section>
-          <section class="min-w-0 space-y-3">
+          <section class="min-w-0 space-y-4 rounded-card border border-[var(--floe-line)] bg-card p-4">
             <h2 class="text-base font-semibold">Schedule</h2>
             <FormField name="release">
               <FormLabel>Release date</FormLabel>
@@ -214,6 +214,7 @@ export function BusinessControlsDemo() {
             <div class="mb-3 flex flex-wrap items-center gap-2">
               <Input
                 aria-label="Filter projects"
+                placeholder="Filter projects"
                 value={query()}
                 onInput={(event) => {
                   setQuery(event.currentTarget.value);

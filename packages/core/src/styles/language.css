@@ -1,17 +1,15 @@
 /*
  * Floe visual language — the single source of truth for planes, ink, state and
  * elevation. Every component recipe derives from this file; nothing here is a
- * component. A theme only supplies the six base colors, and the rest of the
- * ladder is derived from them, so every preset inherits the same system.
+ * component. Palettes define surfaces, actions, navigation and focus; the
+ * state ramps are derived here, not inside individual widgets.
  *
  * Four ideas carry the whole language:
  *
  * 1. Depth is a fill step, not a line. Planes separate by a few percent of ink;
  *    a hairline appears only where two planes would otherwise land on the same
- *    value. Cards therefore carry no border at rest.
- * 2. One state ramp. Hover, press and selection are all percentages of ink —
- *    the same three alphas everywhere, so a row, a tab and a menu item respond
- *    with one gesture. Brand color never means "hovered".
+ *    value.
+ * 2. Hover and press use ink. Selection uses navigation, not keyboard focus.
  * 3. Corners are concentric. A child radius is its parent's radius minus the
  *    gap between them, so nested groups never show a mismatched curve.
  * 4. Motion is decisive. Short, decelerating, color-and-transform only.
@@ -39,8 +37,8 @@
    * ------------------------------------------------------------------- */
   --floe-ink: var(--foreground);
   --floe-ink-soft: var(--muted-foreground);
-  --floe-ink-quiet: color-mix(in srgb, var(--foreground) 62%, var(--background));
-  --floe-ink-ghost: color-mix(in srgb, var(--foreground) 44%, var(--background));
+  --floe-ink-quiet: color-mix(in srgb, var(--foreground) 68%, var(--background));
+  --floe-ink-ghost: color-mix(in srgb, var(--foreground) 55%, var(--background));
 
   /* ---------------------------------------------------------------------
    * Hairlines — one width (1px), three strengths. `line` separates equal-value
@@ -75,7 +73,7 @@
   --floe-field-fill-hover: var(--floe-well-strong);
   --floe-field-edge: color-mix(in srgb, var(--foreground) 22%, var(--card));
   --floe-field-edge-hover: color-mix(in srgb, var(--foreground) 32%, var(--card));
-  --floe-field-placeholder: color-mix(in srgb, var(--foreground) 42%, var(--background));
+  --floe-field-placeholder: var(--floe-ink-quiet);
   /* An unchecked box or switch has no fill of its own, so its boundary *is*
   * the control and must clear 3:1 against every plane it can sit on. The 66%
   * default covers the built-in planes; low-ink palettes own stronger overrides. */
@@ -88,15 +86,14 @@
    * ------------------------------------------------------------------- */
   --floe-state-hover: color-mix(in srgb, var(--foreground) 5.5%, transparent);
   --floe-state-press: color-mix(in srgb, var(--foreground) 9%, transparent);
-  --floe-state-selected: color-mix(in srgb, var(--primary) 8%, transparent);
-  --floe-state-selected-strong: color-mix(in srgb, var(--primary) 12%, transparent);
+  --floe-state-selected: color-mix(in srgb, var(--activity-bar-foreground-active, var(--ring)) 11%, transparent);
+  --floe-state-selected-strong: color-mix(in srgb, var(--activity-bar-foreground-active, var(--ring)) 17%, transparent);
+  --floe-selected-ink: color-mix(in srgb, var(--sidebar-accent-foreground, var(--ring)) 72%, var(--foreground));
   --floe-state-on-inverse-hover: color-mix(in srgb, var(--primary-foreground) 12%, transparent);
 
-  /* Accent — jade is the one chromatic voice: focus, selection and positive
-   * emphasis. It is never used for a resting surface. */
-  --floe-accent-ink: var(--ring);
-  --floe-accent-soft: color-mix(in srgb, var(--ring) 12%, transparent);
-  --floe-accent-line: color-mix(in srgb, var(--ring) 34%, transparent);
+  --floe-accent-ink: var(--primary);
+  --floe-accent-soft: color-mix(in srgb, var(--primary) 12%, transparent);
+  --floe-accent-line: color-mix(in srgb, var(--primary) 34%, transparent);
 
   /* ---------------------------------------------------------------------
    * Elevation — three steps, used sparingly. Resting cards get `none`; the
@@ -104,8 +101,8 @@
    * cards on hover, `float` for popovers, menus, dialogs and windows.
    * ------------------------------------------------------------------- */
   --floe-elevation-raised:
-    0 1px 2px -1px color-mix(in srgb, #000 8%, transparent),
-    0 1px 1px -0.5px color-mix(in srgb, #000 5%, transparent);
+    0 1px 2px color-mix(in srgb, #000 7%, transparent),
+    0 3px 8px -4px color-mix(in srgb, #000 10%, transparent);
   --floe-elevation-float:
     0 12px 32px -8px color-mix(in srgb, #000 18%, transparent),
     0 4px 10px -4px color-mix(in srgb, #000 10%, transparent),
@@ -116,19 +113,18 @@
     0 1px 2px -1px color-mix(in srgb, #000 8%, transparent);
 
   /* ---------------------------------------------------------------------
-   * Shape — concentric ladder. sm 6 · md 8 · control 10 · group 12 ·
-   * card 16 · panel 20 · float 20. A 10px control inside a 16px card with
-   * 8px padding lands on 8px, which is md: the curve stays parallel.
+   * Shape — concentric ladder. sm 6 · md 8 · control 8 · group 10 ·
+   * card 14 · panel 16 · float 16.
    * ------------------------------------------------------------------- */
   --floe-radius-xs: 0.25rem;
   --floe-radius-sm: 0.375rem;
   --floe-radius-md: 0.5rem;
-  --floe-radius-control: 0.625rem;
-  --floe-radius-field: 0.625rem;
-  --floe-radius-group: 0.75rem;
-  --floe-radius-card: 1rem;
-  --floe-radius-panel: 1.25rem;
-  --floe-radius-floating: 1.25rem;
+  --floe-radius-control: 0.5rem;
+  --floe-radius-field: var(--floe-radius-control);
+  --floe-radius-group: 0.625rem;
+  --floe-radius-card: 0.875rem;
+  --floe-radius-panel: 1rem;
+  --floe-radius-floating: 1rem;
 
   /* ---------------------------------------------------------------------
    * Density — one control scale, one row scale. sm 28 · md 32 · lg 36.
@@ -145,8 +141,7 @@
   --floe-row-height-compact: 1.625rem;
 
   /* ---------------------------------------------------------------------
-   * Box rhythm — five paddings and three gaps. A control pad keeps a 10px
-   * radius concentric inside a 12px group; a card pad is the gutter that
+   * Box rhythm — five paddings and three gaps. A card pad is the gutter that
    * makes a plane read as an object rather than a rectangle.
    * ------------------------------------------------------------------- */
   --floe-pad-tight: 0.375rem;
@@ -218,7 +213,7 @@
 [data-floe-interactive]:where(
     [data-floe-interactive='row'],
     [data-floe-interactive='item']
-  ):not([data-floe-surface-part]):hover {
+  ):not([data-floe-surface-part], :disabled, [aria-disabled='true']):hover {
   background-color: var(--floe-state-hover);
   color: var(--floe-ink);
 }
@@ -226,16 +221,28 @@
 [data-floe-interactive]:where(
     [data-floe-interactive='row'],
     [data-floe-interactive='item']
-  ):not([data-floe-surface-part]):active {
+  ):not([data-floe-surface-part], :disabled, [aria-disabled='true']):active {
   background-color: var(--floe-state-press);
 }
 
-[data-floe-interactive]:not([data-floe-surface-part]):where(
+[data-floe-interactive]:not([data-floe-surface-part]):is(
     [aria-selected='true'],
-    [data-selected='true']
+    [data-selected='true'],
+    [data-floe-selected='true']
   ) {
   background-color: var(--floe-state-selected);
-  color: var(--floe-ink);
+  color: var(--floe-selected-ink);
+}
+
+[data-floe-interactive='item'][data-tone='danger']:not(:disabled):is(:hover, :focus-visible) {
+  background-color: color-mix(in srgb, var(--error) 10%, transparent);
+  color: var(--error);
+}
+
+[data-floe-interactive='item']:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+  box-shadow: none;
 }
 
 /* Icon buttons rise a single step of ink on hover, in addition to the fill. */
@@ -336,6 +343,8 @@
     --floe-line-strong: CanvasText;
     --floe-state-hover: Highlight;
     --floe-state-selected: Highlight;
+    --floe-state-selected-strong: Highlight;
+    --floe-selected-ink: HighlightText;
     --floe-elevation-float: none;
     --floe-elevation-float-strong: none;
   }

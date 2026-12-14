@@ -30,15 +30,16 @@ interface ChartThemePresetButtonProps {
   onSelect: () => void;
 }
 
-function resolveChartPreviewColors(preset: FloeThemePreset, resolvedTheme: 'light' | 'dark') {
-  const baseColors = floeThemeColorVariables[resolvedTheme];
+function resolveChartPreviewColors(preset: FloeThemePreset, resolvedTheme: 'light' | 'dark', shell?: FloeThemePreset) {
+  const baseColors = shell?.semanticTokens ?? floeThemeColorVariables[resolvedTheme];
   const presetColors = resolveThemeTokenOverrides(preset.tokens, resolvedTheme);
   return chartColorVariables.map((variable) => presetColors[variable] ?? baseColors[variable]);
 }
 
 function ChartThemePresetButton(props: ChartThemePresetButtonProps) {
+  const theme = useTheme();
   const presetDetails = () => getDemoChartThemePreset(props.preset.name);
-  const previewColors = () => resolveChartPreviewColors(props.preset, props.resolvedTheme);
+  const previewColors = () => resolveChartPreviewColors(props.preset, props.resolvedTheme, theme.shellPreset());
 
   return (
     <button

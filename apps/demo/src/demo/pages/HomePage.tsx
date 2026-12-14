@@ -1,5 +1,6 @@
 import { For, Show, createSignal } from 'solid-js';
 import {
+  ArrowRight,
   Grid3x3,
   LayoutDashboard,
   Layers,
@@ -7,9 +8,11 @@ import {
   Terminal,
   Zap,
 } from '@floegence/floe-webapp-core/icons';
-import { Button, Tag } from '@floegence/floe-webapp-core/ui';
+import { Button } from '@floegence/floe-webapp-core/ui';
+import { WorkspaceIllustration, WorkflowPreview } from '../components/WorkspaceIllustration';
 import { CodeSnippet, ShowcaseFrame } from '../components/docs';
 import { SHOWCASE_COMPONENTS } from '../showcaseCatalog';
+import './home.css';
 
 export interface HomePageProps {
   onSelectSection: (id: string) => void;
@@ -42,24 +45,21 @@ const MODES = [
     label: 'Activity',
     icon: Terminal,
     summary:
-      'The familiar workbench: a rail, contributed sidebars, commands, search and focused pages.',
-    detail: 'Default mode',
+      'Navigate files and tools from a shared sidebar.',
   },
   {
     id: 'deck',
     label: 'Deck',
     icon: LayoutDashboard,
     summary:
-      'Resizable grid layouts for tools that belong beside each other, with shared drag and resize.',
-    detail: 'Dashboard mode',
+      'Arrange tools side by side in a resizable grid.',
   },
   {
     id: 'workbench',
     label: 'Workbench',
     icon: Grid3x3,
     summary:
-      'A persistent canvas where product-owned widgets float, stack and keep their own focus and input.',
-    detail: 'Canvas mode',
+      'Move and stack widgets on a persistent canvas.',
   },
 ] as const;
 
@@ -106,71 +106,51 @@ export function HomePage(props: HomePageProps) {
   const [showCode, setShowCode] = createSignal(false);
 
   return (
-    <ShowcaseFrame class="space-y-10">
-      {/* Hero */}
-      <section class="space-y-4 border-b border-[var(--floe-line)] pb-6">
-        <div class="flex flex-wrap items-center gap-2">
-          <Tag variant="primary" tone="soft" size="sm">
-            Solid.js workspace framework
-          </Tag>
-          <Tag tone="soft" size="sm">
-            TypeScript
-          </Tag>
-          <Tag tone="soft" size="sm">
-            Tailwind v4
-          </Tag>
-        </div>
-
-        <div class="max-w-2xl space-y-2">
-          <h1 class="text-2xl font-semibold tracking-[var(--floe-tracking-tight)]">Floe Webapp</h1>
-          <p class="text-[length:var(--floe-type-body)] leading-[var(--floe-line-body)] text-[var(--floe-ink-soft)]">
-            A focused workspace for complex work. Bring files, live data and long-running tasks
-            together with a consistent interface that keeps your place as you work.
+    <ShowcaseFrame class="home-page space-y-8">
+      <section class="home-intro">
+        <div>
+          <div class="home-stack">Solid.js <span>·</span> TypeScript <span>·</span> Tailwind v4</div>
+          <h1>Floe Webapp</h1>
+          <p>
+            A framework for desktop and mobile workspaces. Explore the controls, layouts and
+            interactions behind a working app.
           </p>
+          <div class="mt-5 flex flex-wrap items-center gap-2">
+            <Button variant="primary" onClick={() => props.onOpenScenario('overview')}>
+              Try a workflow <ArrowRight class="size-3.5" />
+            </Button>
+            <Button variant="outline" onClick={() => props.onSelectSection('overview')}>
+              Browse {componentCount()} components
+            </Button>
+          </div>
         </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <Button variant="primary" onClick={() => props.onSelectSection('scenarios')}>
-            Try a workflow
-          </Button>
-          <Button variant="outline" onClick={() => props.onSelectSection('overview')}>
-            Browse {componentCount()} components
-          </Button>
-          <Button variant="ghost" onClick={() => props.onOpenFile('docs.getting-started')}>
-            Read getting started
-          </Button>
-        </div>
+        <WorkspaceIllustration />
       </section>
 
       <section class="space-y-3" aria-labelledby="workflow-heading">
         <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="workflow-heading" class="text-base font-semibold">
-            Start with real interactions
-          </h2>
-          <span class="text-caption text-[var(--floe-ink-soft)]">
-            Local examples · no account required
-          </span>
+          <h2 id="workflow-heading">Interactive workflows</h2>
+          <button type="button" class="home-link" onClick={() => props.onOpenScenario('compositions')}>
+            More examples <ArrowRight class="size-3.5" />
+          </button>
         </div>
-        <div class="grid gap-3 md:grid-cols-3">
+        <div class="home-grid">
           <For
             each={[
               {
                 id: 'overview',
-                number: '01',
                 title: 'Understand your workspace',
                 body: 'Change the time range, filter deployments and inspect a result.',
                 action: 'Explore overview',
               },
               {
                 id: 'files',
-                number: '02',
                 title: 'Keep your editing flow',
                 body: 'Find a file, keep a draft and recover from a failed save.',
                 action: 'Open file workspace',
               },
               {
                 id: 'task',
-                number: '03',
                 title: 'Follow work to completion',
                 body: 'Run a check, cancel it or recover and inspect the report.',
                 action: 'Run a task',
@@ -192,16 +172,15 @@ export function HomePage(props: HomePageProps) {
                     props.onOpenScenario(item.id);
                   }
                 }}
-                class="flex flex-col gap-3 rounded-card bg-card p-[var(--floe-pad-panel)] text-left hover:bg-[var(--floe-well)]"
+                data-floe-interactive="lift"
+                class="workflow-link"
               >
-                <span class="text-caption tabular-nums text-[var(--floe-ink-quiet)]">
-                  {item.number}
-                </span>
-                <h3 class="text-sm font-semibold">{item.title}</h3>
-                <p class="flex-1 text-xs leading-relaxed text-[var(--floe-ink-soft)]">
-                  {item.body}
-                </p>
-                <span class="text-xs font-medium">{item.action} →</span>
+                <WorkflowPreview id={item.id} />
+                <div class="workflow-copy">
+                  <h3>{item.title}</h3>
+                  <p>{item.body}</p>
+                  <span class="home-link">{item.action} <ArrowRight class="size-3.5" /></span>
+                </div>
               </a>
             )}
           </For>
@@ -210,17 +189,9 @@ export function HomePage(props: HomePageProps) {
 
       {/* Three ways to work */}
       <section class="space-y-3">
-        <div class="space-y-1">
-          <h2 class="text-[length:var(--floe-type-body)] font-semibold">
-            One shell, three ways to work
-          </h2>
-          <p class="text-caption text-[var(--floe-ink-soft)]">
-            The same components, theme and contracts, arranged for a file-centric tool, a dashboard
-            or a canvas. Switching modes never changes your data model.
-          </p>
-        </div>
+        <h2>Workspace layouts</h2>
 
-        <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <div class="home-grid home-modes">
           <For each={MODES}>
             {(mode) => (
               <a
@@ -237,21 +208,14 @@ export function HomePage(props: HomePageProps) {
                     props.onOpenMode(mode.id);
                   }
                 }}
-                class="flex flex-col gap-2 rounded-card bg-card p-[var(--floe-pad-card)] text-left hover:bg-[var(--floe-well)]"
+                class="home-mode"
               >
-                <div class="flex items-center gap-2">
-                  <span class="flex h-7 w-7 items-center justify-center rounded-control bg-[var(--floe-well)] text-[var(--floe-ink-soft)]">
-                    <mode.icon class="h-4 w-4" />
-                  </span>
-                  <div class="min-w-0">
-                    <div class="text-[length:var(--floe-type-control)] font-medium">
-                      {mode.label}
-                    </div>
-                    <div class="text-caption text-[var(--floe-ink-quiet)]">{mode.detail}</div>
-                  </div>
+                <mode.icon class="mt-0.5 size-4 shrink-0 text-[var(--floe-selected-ink)]" />
+                <div>
+                  <h3>{mode.label}</h3>
+                  <p>{mode.summary}</p>
                 </div>
-                <p class="text-caption leading-snug text-[var(--floe-ink-soft)]">{mode.summary}</p>
-                <span class="mt-1 text-xs font-medium">Open {mode.label} →</span>
+                <ArrowRight class="mt-0.5 size-3.5 shrink-0 text-[var(--floe-ink-quiet)]" />
               </a>
             )}
           </For>
@@ -260,13 +224,7 @@ export function HomePage(props: HomePageProps) {
 
       {/* Capabilities */}
       <section class="space-y-3">
-        <div class="space-y-1">
-          <h2 class="text-[length:var(--floe-type-body)] font-semibold">What the framework owns</h2>
-          <p class="text-caption text-[var(--floe-ink-soft)]">
-            Problems that are expensive to get right twice, solved once and covered by browser
-            gates.
-          </p>
-        </div>
+        <h2>Framework essentials</h2>
 
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <For each={CAPABILITIES}>
@@ -274,8 +232,7 @@ export function HomePage(props: HomePageProps) {
               <button
                 type="button"
                 data-floe-interactive="lift"
-                data-floe-surface="raised"
-                class="flex flex-col items-start gap-1.5 rounded-card border border-[var(--floe-line)] p-[var(--floe-pad-card)] text-left cursor-pointer transition-colors duration-[var(--floe-duration-fast)] ease-[var(--floe-ease-out)] hover:border-[var(--floe-line-strong)]"
+                class="flex flex-col items-start gap-1.5 rounded-group border border-[var(--floe-line)] bg-card p-4 text-left cursor-pointer hover:border-[var(--floe-accent-line)]"
                 // This card is a layout container, not an action label: its
                 // body copy wraps. `:where(button)` sets nowrap from an
                 // unlayered sheet, which outranks every utility layer, so the
@@ -287,7 +244,7 @@ export function HomePage(props: HomePageProps) {
                   <item.icon class="h-4 w-4 text-[var(--floe-ink-soft)]" />
                   {item.title}
                 </span>
-                <span class="text-caption leading-snug text-[var(--floe-ink-soft)]">
+                <span class="text-xs leading-relaxed text-[var(--floe-ink-soft)]">
                   {item.body}
                 </span>
               </button>
@@ -299,7 +256,12 @@ export function HomePage(props: HomePageProps) {
       {/* Quick start */}
       <section class="space-y-3">
         <div class="space-y-1">
-          <h2 class="text-[length:var(--floe-type-body)] font-semibold">Quick start</h2>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2>Quick start</h2>
+            <button type="button" class="home-link" onClick={() => props.onOpenFile('docs.getting-started')}>
+              Getting started <ArrowRight class="size-3.5" />
+            </button>
+          </div>
           <p class="text-caption text-[var(--floe-ink-soft)]">
             Install the core package, wrap your tree in a provider, and the shell takes over the
             chrome.
@@ -318,7 +280,7 @@ export function HomePage(props: HomePageProps) {
       {/* What ships */}
       <section class="space-y-3">
         <div class="space-y-1">
-          <h2 class="text-[length:var(--floe-type-body)] font-semibold">What ships in the box</h2>
+          <h2>What ships in the box</h2>
           <p class="text-caption text-[var(--floe-ink-soft)]">
             Each area has its own page in the catalog with live demos, guidance, source and props.
           </p>

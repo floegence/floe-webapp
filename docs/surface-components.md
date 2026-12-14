@@ -5,7 +5,7 @@ The optional soft neumorphic material is a lightweight shared component system: 
 ## Design decisions
 
 - Use a common light direction and separate raised, recessed, and floating treatments. Ordinary surfaces use at most two decorative shadows; independent focus indicators are additional. Compact indicators use smaller relief than containers; metadata must not cast large shadows across adjacent rows.
-- Preserve semantic hues, labels, checkmarks, position, progress values, and disabled behavior. Depth supplements these signals; it never becomes the only state indicator. Unselected Checkbox and Switch wells use the existing muted-foreground face. Radio uses a hollow 1px outline and transparent interior so its unselected state stays quiet; selection adds a solid dot and a 6% primary tint. The browser matrix checks at least 3:1 for the visible Radio outline and Switch thumb across all non-HC palettes.
+- Preserve semantic hues, labels, checkmarks, position, progress values, and disabled behavior. Unselected Checkbox and Radio indicators use a hollow 1px outline. Radio selection adds a solid dot and the shared selection tint. The browser matrix checks at least 3:1 for the visible Radio outline and Switch thumb across all non-HC palettes.
 - Dark surfaces use stable card/popover planes without interior lighting; floating surfaces use neutral black shadows; no exterior white halo or opaque black groove. Increasing blur around near-black surfaces does not establish readable relief. Tune light/dark independently, with local Workbench palettes participating.
 - Neutral borders and separators remain quiet. Input focus changes the existing uniform border to the semantic ring color, with at least 3:1 adjacent contrast in the built-in non-HC palette matrix. All four edges use one color so native editors retain the uniform-border raster path. Error and high-contrast boundaries remain explicit.
 - Add material to existing semantic elements. Do not add wrappers, alternate controls, state stores, polling, cursor lighting, or decoration animation loops. Existing functional transforms and progress animations retain their contracts.
@@ -33,18 +33,18 @@ not certify the accessibility of arbitrary consumer content.
 | Component | Material and state treatment | Behavioral boundary |
 | --- | --- | --- |
 | Button | Compact action with one decorative seam; primary/destructive colors retain meaning; pressed fill without stacked relief | Native disabled/loading, click, keyboard focus, sizes and icons |
-| Card | Raised default grouping surface; avoid repeated raised descendants | Explicit rich variants and tilt remain opt-in independent effects |
+| Card | Flat default with a quiet seam, recessed well or interactive lift | Keep hover movement exclusive to interactive cards |
 | Tag | Subtle interior lighting on solid or soft badges; all six semantic roles and three sizes | Literal content, truncation, icon/dot, non-interactive semantics |
 | Input / Textarea / Select | Recessed field, quiet edges, stable decoration during focus | Draft, selection, composition, disabled, validation, all sizes |
 | NumberInput / AffixInput / DirectoryInput | One recessed compound boundary; quiet internal separators | Internal controls stay frameless; local keyboard fill; dropdown ownership |
 | Radio | Hollow 1px indicator without a default shadow; selected dot and light tint; button choices use primary/primary-foreground; card/tile choices retain their dot or mark | Stable native group name, checked value, change event, keyboard, disabled |
-| Checkbox | Recessed square, semantic checked/mixed face; button/card/tile selection shares Radio treatment | Native checked/indeterminate meaning and multi-select semantics; the mixed property and ARIA now match the visual indicator |
-| Switch | Tight recessed track and a crisp shadow-free thumb, readable at 1× and 2× | Native switch state; 140ms reversible translate, existing travel, focus and disabled behavior |
+| Checkbox | Hollow square with a solid checked or mixed face. Button, card and tile selection shares Radio treatment | Native checked/indeterminate meaning and multi-select semantics. Mixed state matches the visual indicator and ARIA |
+| Switch | Flat track and a crisp shadow-free thumb, readable at 1× and 2× | Native switch state, 140ms reversible translate, existing travel, focus and disabled behavior |
 | SegmentedControl | Quiet rail and solid primary selected segment, without decorative shadow | Selection, keyboard focus, per-option and whole-control disabled states |
-| Tabs | Quiet rail, symmetric face border and centered label/close control; paint-only active marker preserves configured thickness | Overflow, close/add actions, optimistic selection, configurable slider geometry |
-| Pagination | Compact raised page controls, pressed current page | Page selection, bounds, disabled arrows, native page-size and jump controls |
+| Tabs | Quiet rail, tonal selected face, centered label/close control, no default underline | Overflow, close/add actions, optimistic selection, configurable marker and slider geometry |
+| Pagination | Unboxed page links with one clear current-page fill | Page selection, bounds, disabled arrows, responsive page ranges, native page-size and jump controls |
 | LinearProgress | Recessed track and clean semantic fill | Width/value, buffer, stripes, indeterminate and labels |
-| CircularProgress | Circular recessed/raised carrying surface around the semantic vector track | Stroke geometry, percentage, size, hidden track and indeterminate rotation |
+| CircularProgress | Flat carrying surface around the semantic vector track | Stroke geometry, percentage, size, hidden track and indeterminate rotation |
 | SegmentedProgress | Small recessed empty segments and clean filled segments | Rounded segment counts, value and semantic hue |
 | StepsProgress / Stepper | Consistent compact stage wells and selected/completed faces | Current/completed/pending distinctions, labels, orientation, clickability |
 | Dialog | Floating material at the existing visible dialog boundary | Focus trap/restore, placement, local host, footer and close behavior |
@@ -109,7 +109,7 @@ The same component-state gallery must be reviewed in standard and soft modes, li
 
 Compact SegmentedControl and button-variant Radio/Checkbox selections use the semantic primary fill and primary-foreground text in both materials. Selected text must reach 4.5:1 and the filled face 3:1 against its rail or surrounding surface, including selected hover. Quiet hover cannot replace that selected face. Large choice cards retain their existing dot/checkmark and softer carrying surface. System forced colors use Highlight/HighlightText for these compact selected faces. `scripts/check-selection-contrast-browser.mjs` checks every preset and both published CSS entries.
 
-Selection faces respond in their first painted frame: Radio, Checkbox, Tab and segment colors do not crossfade. A Radio's solid dot has a short 90ms scale motion and Checkbox marks have a 100ms micro entrance; Checkbox/Switch wells have tight static lighting while Radio indicators stay hollow and shadow-free. Moving Switch thumbs and progress fills use no default shadow; fixed tracks own their depth so frequent updates avoid per-face shadow painting. The Switch thumb keeps its existing background fill in both states; only its position and track color change. This avoids repainting the moving face in dark mode, while the palette matrix verifies at least 3:1 thumb-to-track contrast. Explicit public shadow overrides remain supported. Test rapid Radio and Tab arrow navigation and Switch reversals before an animation finishes. Floating layers must complete both opacity and transform on entry/exit, reverse without remounting, and keep their shadow visible outside the geometry boundary. The shared presence owner schedules a bounded final paint before disposal; it never turns decoration into an animation loop. `scripts/check-surface-motion-browser.mjs` records these cases and 1×/2× screenshots for both CSS consumers.
+Selection colors respond in the first painted frame. The Radio dot scales over 90ms and the Checkbox mark enters over 100ms. Indicators, Switch tracks, moving thumbs and progress fills stay shadow-free by default. The Switch thumb keeps the same fill in both states. Test rapid Radio and Tab arrow navigation and Switch reversals before an animation finishes. Floating layers must complete opacity and transform on entry and exit, reverse without remounting and keep their shadow visible outside the geometry boundary. `scripts/check-surface-motion-browser.mjs` records these cases and 1×/2× screenshots for both CSS consumers.
 
 Performance evidence must state the actual renderer. Headless Shell software rasterization is different from full Chromium's hardware-backed renderer; preserve results from both when used, and do not silently replace a failed environment. Measure the final component system against the same baseline fixture and renderer, including dense controls, selection changes, progress updates, input, streaming and window/canvas hot interactions.
 
@@ -209,8 +209,8 @@ Run `pnpm test:workbench-example` for full-app navigation, editing without
 viewport movement, saved state, and absence of review chrome in Chromium and
 WebKit. Set `FLOE_DEMO_URL` to reuse a running demo server.
 
-Run `pnpm test:workbench-demo-parity` for reference integrity, all 28 themes and
-936 color/material comparisons, toolbar geometry, editing, duplication, empty
+Run `pnpm test:workbench-demo-parity` for reference integrity, color/material
+comparisons against the frozen theme catalog, toolbar geometry, editing, duplication, empty
 names, dragging, narrow layouts, and idle layout/style work. Evidence is written
 to `.cache/workbench-parity/`. `pnpm test:workbench-composition` also exercises
 native selection, IME, proportional content zoom, and the world/projected compositors
@@ -246,7 +246,7 @@ retains its independent ring. Default labels provide at least 24px targets,
 input id for separate text. No whole-row click handler is required.
 
 `pnpm test:checkbox-states` verifies packed styles and Tailwind consumers in
-Chromium, WebKit and Firefox, all 28 presets, carrying planes, sizes, disabled
+Chromium, WebKit and Firefox, all built-in presets, carrying planes, sizes, disabled
 and mixed states, keyboard and label activation, stable geometry, coarse
 pointers, forced colors and reduced motion. This complements contrast checks:
 a contrasting solid unchecked face still violates the state contract.

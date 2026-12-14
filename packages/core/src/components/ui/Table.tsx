@@ -16,7 +16,7 @@ export function Table(props: JSX.HTMLAttributes<HTMLTableElement>) {
 export function TableHeader(props: JSX.HTMLAttributes<HTMLTableSectionElement>) {
   const [local, rest] = splitProps(props, ['class']);
   return (
-    <thead class={cn('border-b border-border text-muted-foreground', local.class)} {...rest} />
+    <thead class={cn('border-b border-border bg-[var(--floe-well)] text-xs text-muted-foreground', local.class)} {...rest} />
   );
 }
 export function TableBody(props: JSX.HTMLAttributes<HTMLTableSectionElement>) {
@@ -31,7 +31,7 @@ export function TableRow(props: JSX.HTMLAttributes<HTMLTableRowElement>) {
   return (
     <tr
       class={cn(
-        'border-b border-border last:border-0 hover:bg-muted/50 data-[selected=true]:bg-accent',
+        'border-b border-[var(--floe-line-quiet)] last:border-0 hover:bg-[var(--floe-state-hover)] data-[selected=true]:bg-[var(--floe-state-selected)]',
         local.class
       )}
       {...rest}

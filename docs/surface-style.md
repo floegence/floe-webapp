@@ -22,30 +22,31 @@ A host-owned visible boundary can use `data-floe-surface="flat|raised|inset|floa
 
 | Role | Shared mapping | Boundary |
 | --- | --- | --- |
-| `flat` | Content and explicit host opt-out | Removes decoration on that element; does not recursively remove independently declared input roles. |
-| `raised` | Default Card without tilt; Button; compact badges and selected segments | Nested content cards flatten. Compact component parts retain shallow relief and semantic colors. |
+| `flat` | Default Card, content and explicit host opt-out | Keeps the surface shadow-free while preserving independently declared input roles. |
+| `raised` | Compact badges, stage markers and host-owned raised surfaces | Compact parts retain shallow relief and semantic colors. Moving faces stay shadow-free by default. |
 | `inset` | Input, Textarea, NumberInput, AffixInput, DirectoryInput, ChatInput | One visible compound boundary. Inner controls do not add another material shadow. Native host controls can declare this role directly. |
 | `floating` | Dialog, Dropdown, Tooltip, CommandPalette, FloatingWindow, WorkbenchWidget, zoom HUD, and canvas lock control | Opaque surface, controlled shadow, no backdrop blur. Existing content, clipping, coordinates, and portal ownership stay intact. |
 
-Explicit Card variants (`glass`, `hover-lift`, `gradient-border`, `spotlight`, `shimmer`, `glow`) and `enableTilt` do not opt into material automatically. Their capabilities and opt-in motion remain available. Card transition properties are enumerated instead of `transition-all`; tilt/lift retain transform transitions. Do not combine an explicit rich variant with a material role. Dense file rows, trees and prose stay flat. Compact metadata, selection controls, status tracks, navigation controls and overlays follow the explicit [component coverage matrix](./surface-components.md), with relief scaled to their density.
+The default Card uses a quiet seam and no resting shadow. The `interactive` variant adds hover lift and the `well` variant groups secondary content in a recessed fill. Dense file rows, trees and prose stay flat. See the [component coverage matrix](./surface-components.md) for compact controls and overlays.
 
-In the optional style, neutral component borders and structural separators become quiet seams. Existing surface fills and shallow shadows carry grouping; selected Workbench headers use a local accent tint instead of a strong outline. The dock reuses its existing material-token boundary to remove the bright inset rim. Geometry, resizer hit targets, and semantic palette tokens do not change. Radio and Checkbox indicators use a 1px hollow border inside their unchanged indicator dimensions. Checkbox checked and mixed faces use the primary semantic pair; an unchecked Checkbox never receives the material's solid inactive fill. Default checkbox labels reserve a 24px target, or 44px for coarse pointers. `--floe-surface-edge` and `--floe-surface-divider` are overridable colors, defaulting to 11.5% and 8.5% foreground color preblended with the background. The resulting seam is opaque: this avoids the extra native-editor blending cost of an alpha border while keeping its visible contrast low. Hosts with their own neutral separators can mark an existing boundary with `data-floe-surface-divider`; use `data-floe-surface-divider="fill"` for a filled divider. High contrast, error states, and explicit rich Card variants preserve their boundaries.
+Selected Workbench headers use a local accent tint. The dock uses the shared edge color without changing resizer hit targets. `--floe-surface-edge` and `--floe-surface-divider` default to 9% and 8% foreground preblended with the background. Opaque seams avoid extra blending over native editors. Hosts can mark an existing boundary with `data-floe-surface-divider` or use `data-floe-surface-divider="fill"` for a filled divider.
+
+Radio and Checkbox indicators use a hollow 1px border inside the existing indicator dimensions. Checked and mixed checkboxes use the primary semantic pair. Default checkbox labels reserve a 24px target, or 44px for coarse pointers.
 
 ## Paired Classic palettes
 
-Classic Dark uses soft graphite carrying planes and a pale sage primary action.
-Classic Light uses warm paper planes and a dark sage primary action. Their IDs,
+Classic Dark uses midnight planes and periwinkle actions. Classic Light uses
+mist-grey planes and iris actions. Both use teal for location and blue for focus. Their IDs,
 mode defaults, catalog order, and stored preferences stay unchanged; `graphite`
 and `paper` remain separate existing presets. `classicSemanticTokens.ts` is the
 single source for generated light/dark CSS, preview colors and browser-neutral
 host metadata. Editor syntax, terminal ANSI and categorical chart colors retain
 their independent meaning.
 
-Input boundaries use `--input`; focus uses `--ring` through `input-focus.css`.
-Decorative seams never override those boundaries. Soft input faces mix card and
-background equally. Placeholder text uses the full muted-foreground color.
-The packed 28-theme, two-material matrix checks text at 4.5:1 and input boundaries
-at 3:1. Only affected semantic roles change when a palette fails these checks.
+Shared fields use `--floe-field-fill` and `--floe-field-edge`. Focus changes
+the existing border to `--ring` through `input-focus.css`. Decorative seams
+never override those boundaries. The packed theme matrix checks both CSS
+entries, including text at 4.5:1 and focused input boundaries at 3:1.
 Auxiliary copy must also retain 4.5:1 on navigation, muted and selected choice
 faces; checking only the page canvas misses the descriptions inside RadioOption.
 
@@ -56,13 +57,18 @@ and does not remount content. Hover colors use 120ms; ordinary overlays enter in
 360ms reversible bottom-bar companion motion keep their owners. Reduced motion
 retains final states without travel. Shadows and blur do not animate.
 
-The catalog also appends **Porcelain Light** and **Porcelain Dark** without
-renaming or reordering existing preset IDs. Porcelain Light preserves Redeven's
-original warm ivory canvas (`#F4F1ED`), blue-gray ink and primary action
-(`#202A37`), and warm sidebar (`#EEECE9`). Its dark partner uses a slate canvas,
-warm ivory text, and soft blue-gray actions. Both receive the same material,
-control-boundary, focus, and motion rules; they do not restore decorative glow.
-The catalog now contains 28 presets. Stored selections retain version 1.
+The catalog contains 13 light and 16 dark presets. `hc-dark` is appended, not
+substituted for an existing theme. Stored selections retain version 1 and
+independent per-mode preferences. Porcelain remains the first choice in both
+groups, with neutral actions and deliberately low-chroma reading surfaces.
+
+High Contrast Light and Dark set `high-contrast` in `features`. The feature,
+not the installation ID, controls material, navigation, fields and Workbench
+contours. An explicit feature list wins over the pre-paint ID fallback. The
+ordinary 1.25–2:1 resting field edge does not apply to high contrast: the edge
+must clear 3:1 against the field and its card, change by at least 3:1 on focus,
+and keep the same geometry. The built-in pair targets 7:1 or better for reading
+text, status text, code and focused borders. Forced colors retain system ownership.
 
 Porcelain Light also retains the original file identification colors: gold
 folders/configuration/archives, blue code/audio, red documents and green images.
@@ -72,8 +78,7 @@ color in other themes. Both generated CSS and browser-neutral metadata include
 these paints. Broken symbolic-link errors still use the error status role.
 
 Text-labelled actions, tab/segment rails and input faces have no default inset
-or contact shadow in soft material. A single seam or fill identifies the face;
-Checkbox indicators stay shadow-free; Switch indicators keep their independent treatment. Outline buttons
+or contact shadow in soft material. A single seam or fill identifies the face. Outline buttons
 use the decorative border role, while actual fields retain the input boundary.
 File tiles keep their original glyphs and colors without hover magnification.
 `scripts/check-file-appearance-browser.mjs` verifies the packed CSS entries against
@@ -85,20 +90,22 @@ Optional overrides:
 
 | Token | Default role expression |
 | --- | --- |
-| `--floe-surface-shadow-raised` | Restrained 5px ambient shade with negative spread and a 1px interior light |
-| `--floe-surface-shadow-inset` | A 2px inset shade and a 1px interior light |
-| `--floe-surface-shadow-floating` | The neutral contact and cast shadow from the window palette; no interior light |
+| `--floe-surface-shadow-raised` | `--floe-elevation-raised` |
+| `--floe-surface-shadow-inset` | Transparent |
+| `--floe-surface-shadow-floating` | `--floe-elevation-float` |
 | `--floe-surface-shadow-interacting` | One 2px-blur shadow |
-| `--floe-surface-highlight` | Light edge, separately tuned for light and dark mode |
-| `--floe-surface-shade` | Dark edge based on the carrying color and black |
+| `--floe-surface-highlight` | Transparent |
+| `--floe-surface-shade` | Black at 8% in light mode and 34% in dark mode |
 
-`floeSurfaceTokens` and `floeDesignTokens.surface` expose the exact shadow fallback expressions. Transparent light/shade colors composite naturally onto each carrying plane, including local Workbench colors, without a second set of opaque shadow colors or masked root-level overrides. Light mode uses 50% white light and 12% black shade; dark mode removes raised and inset shadows and retains neutral black floating depth. Explicit host shadow overrides remain authoritative.
+`floeSurfaceTokens` and `floeDesignTokens.surface` expose the exact shadow fallback expressions. Translucent shades composite over each carrying plane, including local Workbench colors. Explicit host shadow overrides remain authoritative.
 
 Use `theme.tokens` / named token presets for overrides. Source order remains config, active Shell preset, active named token preset, with each source's shared values followed by its active mode. Removing a preset or mode removes obsolete inline tokens through the existing synchronization service. The unlayered material rules replace component and utility decoration only on opted-in roles; the input-focus stylesheet continues to own focus border color.
 
-Compact parts use shorter static interior lighting than content containers. The part markers are internal component details; hosts use the four public roles. Dark Cards use the card plane and generic floating overlays use the popover plane; non-modal windows use the independent palette below. There are no exterior white halos or opaque black grooves. Card/choice/rail borders retain their box dimensions but become transparent so their own fill reaches the edge; native and compound input borders remain opaque for stable editing raster cost. Compact segment and button-choice selection uses primary/primary-foreground, with no inset lighting or selected shadow. Larger card/tile choices keep the accent plane and native mark. Tabs use a symmetric hairline face and a paint-only active marker. Marker thickness cannot shift label or close-control alignment. Slider mode keeps its existing geometry owner. Semantic tag, progress and primary action colors stay owned by their existing palette. Switch translate/scale and progress width transitions remain functional; no SVG filters are added.
+Part markers are internal component details. Hosts use the four public roles. Cards use the card plane, floating overlays use the popover plane and non-modal windows use the independent palette below. Choice and rail borders retain their dimensions with a transparent edge. Native and compound input borders remain opaque. Button choices use the primary color pair. Larger choices keep a tinted face and a native mark. Tabs use a quiet tonal selected face by default; active-border and slider markers remain explicit opt-ins and preserve label and close-control alignment.
 
-Light Checkbox and Switch wells use a one-pixel inner shade only; no surface carries a light edge or top highlight. Dark controls use solid faces with no inset lighting. Radio indicators instead use a hollow 1px outline, no default shadow, and a transparent unselected interior. Selection adds a 6% primary tint and the solid dot; do not apply container relief to a 6–10px mark. The outline uses an 88% muted-foreground/card blend and retains at least 3:1 contrast across the non-HC palette matrix. External dimensions, label hit targets and keyboard ownership remain unchanged. Switch thumbs and filled progress portions stay shadow-free by default; their track fill carries state. Repainting even one-pixel shadows on frequently moving or resizing faces adds measurable dense-update cost. The Switch thumb keeps its existing background fill in both states; only its position and track color change. This avoids repainting the moving face in dark mode, while the palette matrix verifies at least 3:1 thumb-to-track contrast. Explicit public shadow overrides remain authoritative. Disabled Checkbox and Switch content is dimmed once by its label, not again by its face. Review these controls at both 1× and 2× pixel density, not only in enlarged previews.
+Checkbox indicators and Switch tracks stay shadow-free by default in both modes. Radio indicators use a hollow 1px outline, a transparent unselected interior and no default shadow. Selection adds the `--floe-state-selected` fill and a solid dot. The `--floe-control-edge` outline retains at least 3:1 contrast across the non-HC palette matrix. External dimensions, label hit targets and keyboard ownership remain unchanged.
+
+Switch thumbs and filled progress portions stay shadow-free by default to avoid repainting shadows during frequent updates. The Switch thumb keeps its fill in both states. Only its position and track color change. The palette matrix verifies at least 3:1 thumb-to-track contrast. Explicit public shadow overrides remain authoritative. Disabled Checkbox and Switch content is dimmed once by its label. Review these controls at both 1× and 2× pixel density.
 
 Selection fills on Radio, Checkbox, Tabs and SegmentedControl are immediate. Radio dots settle through a 90ms scale transition; Checkbox marks have a 100ms micro entrance; Switch thumbs use 140ms eased translate motion that reverses from the current position. Material's generic color transition rule excludes motion owners: floating presence, switch thumbs, radio dots and progress fills. Their transition property, duration and easing remain one declaration. Never let a generic surface rule drop a functional transform or remap a transition shorthand.
 
@@ -136,15 +143,16 @@ shell palette through the existing theme synchronization, without remounting bod
 content. The window-specific shadow owns window elevation; general floating
 shadow overrides continue to own Dialogs, menus and other floating surfaces.
 
-Active and inactive windows retain identical body fill and static shadows. Only
-the inactive title-bar fill moves closer to the reading plane; title text and
-actions retain full foreground contrast and their existing hover and keyboard
-indicators. Drag and resize use the existing local
+Active and inactive windows retain identical body fill and static shadows.
+Ordinary inactive title bars use the opaque window background directly. Do not
+mix two already mixed window colors here: WebKit can terminate during the first
+layout, before the selected palette is applied. High contrast pairs a solid
+active title bar with inverted document tabs and an inset keyboard indicator.
+Title controls change ink and fill in the same frame. Drag and resize use the existing local
 interaction marker and lightweight contact shadow. The outer geometry owner does
 not clip the panel's external shadow, while content clipping stays on the panel.
 
-Title activation uses a local change of background. They never
-animate geometry, blur, or shadow values, and the title/content/footer boundaries
+Title activation never animates geometry, blur, or shadow values. The title/content/footer boundaries
 remain opaque so native editors and terminal output keep a stable raster path.
 
 Window presence uses 220ms entry and 160ms exit, with 3px/2px
@@ -205,7 +213,7 @@ and save matching hover/focus screenshots in `.cache/surface-style/window-header
 - Input focus changes only existing border color. Fields use the semantic ring color for a uniform focus boundary; custom `--floe-input-focus-color` overrides remain authoritative. The built-in non-HC palette matrix verifies at least 3:1 contrast against both the carrying card and the recessed field. Different colors per edge require a more expensive native-editor border raster path, so keep all four edges uniform. Error and high-contrast fields retain their semantic colors. Dimensions, position, padding, border width, and decorative shadow are identical before and after focus, including intermediate animation frames. Compound fields use `data-floe-input-surface`; editable descendants stay frameless.
 - Select declares its existing trigger as an input boundary through `Dropdown.triggerInputSurface`; this also repairs its prior ring-based keyboard focus to follow the shared field contract. Generic Dropdown actions remain independent buttons.
 - Independent buttons and focusable surfaces compose their keyboard indicator with material. Compound input buttons keep the shared local fill. In forced colors, independent material controls use a system-color outline; input focus still uses its existing system-color border.
-- High Contrast Light and forced colors suppress decoration while retaining flat opaque floating surfaces. They do not restore old blur. Reduced motion cancels material transitions.
+- High contrast and forced colors suppress decoration while retaining flat opaque floating surfaces. They do not restore old blur. Reduced motion cancels material transitions.
 - Drag/resize reads existing local signals through `data-floe-surface-interacting="true"`. Only the affected shell changes to the fixed lightweight shadow, with no shadow or geometry transition. Pointermove never writes theme or persisted material state.
 - FloatingWindow uses the existing shared pointer session. Pointerup, pointercancel, lost capture, buttons released, blur, hidden document, close, and unmount release ownership. Its historical commit-on-pointercancel behavior is preserved. Workbench retains its existing preview/commit and pointer lifecycle.
 - The private `--floe-surface-decoration` property is registered with `inherits: false`; shell decoration changes must not propagate through content descendants. Material creates no animation loop, timer, mouse light tracking, or persistent global listener. No layer promotion is added. Existing independently selected effects remain independent.

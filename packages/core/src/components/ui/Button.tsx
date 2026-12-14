@@ -20,19 +20,18 @@ export interface ButtonProps extends JSX.ButtonHTMLAttributes<HTMLButtonElement>
   icon?: Component<{ class?: string }>;
 }
 
-/* Variants derive from the language's state ramp: ink for the one primary
- * action, a well for secondary, a hairline for outline, and a transparent
- * state layer for ghost. No variant carries a resting shadow, so a toolbar of
- * buttons sits flat on its bar and only the pressed/primary pair has weight. */
+const primaryStyle =
+  'bg-primary text-primary-foreground hover:bg-[color-mix(in_srgb,var(--primary)_92%,var(--primary-foreground))] active:bg-[color-mix(in_srgb,var(--primary)_97%,var(--primary-foreground))]';
+
 const variantStyles: Record<ButtonVariant, string> = {
-  default: 'bg-primary text-primary-foreground hover:bg-[color-mix(in_srgb,var(--primary)_92%,var(--primary-foreground))]',
-  primary: 'bg-primary text-primary-foreground hover:bg-[color-mix(in_srgb,var(--primary)_92%,var(--primary-foreground))]',
-  secondary: 'bg-[var(--floe-well)] text-foreground hover:bg-[var(--floe-well-strong)]',
+  default: primaryStyle,
+  primary: primaryStyle,
+  secondary: 'bg-secondary text-secondary-foreground hover:bg-[var(--floe-well-strong)] active:bg-[var(--floe-state-press)]',
   outline:
-    'border border-[var(--floe-line-strong)] bg-transparent text-foreground hover:bg-[var(--floe-state-hover)] hover:border-[color-mix(in_srgb,var(--foreground)_26%,transparent)]',
-  ghost: 'bg-transparent text-[var(--floe-ink-soft)] hover:bg-[var(--floe-state-hover)] hover:text-foreground',
-  'ghost-destructive': 'bg-transparent text-[var(--floe-ink-soft)] hover:bg-[color-mix(in_srgb,var(--error)_12%,transparent)] hover:text-error',
-  destructive: 'bg-error text-error-foreground hover:bg-[color-mix(in_srgb,var(--error)_88%,var(--foreground))]',
+    'border border-[var(--floe-line-strong)] bg-transparent text-foreground hover:bg-[var(--floe-state-hover)] hover:border-[color-mix(in_srgb,var(--foreground)_26%,transparent)] active:bg-[var(--floe-state-press)]',
+  ghost: 'bg-transparent text-[var(--floe-ink-soft)] hover:bg-[var(--floe-state-hover)] hover:text-foreground active:bg-[var(--floe-state-press)]',
+  'ghost-destructive': 'bg-transparent text-[var(--floe-ink-soft)] hover:bg-[color-mix(in_srgb,var(--error)_12%,transparent)] hover:text-error active:bg-[color-mix(in_srgb,var(--error)_18%,transparent)]',
+  destructive: 'bg-error text-error-foreground hover:bg-[color-mix(in_srgb,var(--error)_88%,var(--foreground))] active:bg-[color-mix(in_srgb,var(--error)_96%,var(--foreground))]',
 };
 
 /* One control scale: 24 / 28 / 32 / 36. Radius is the language's control
@@ -72,11 +71,11 @@ export function Button(props: ButtonProps) {
       data-floe-control="button"
       data-floe-surface={local.variant === 'ghost' || local.variant === 'ghost-destructive' || local.variant === 'outline' ? undefined : 'flat'}
       data-floe-surface-part="action"
+      data-floe-variant={local.variant ?? 'default'}
       class={cn(
         'inline-flex min-w-max items-center justify-center gap-1.5 whitespace-nowrap font-medium cursor-pointer',
         'tracking-[var(--floe-tracking-normal)]',
-        'transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-[var(--floe-duration-fast)] ease-[var(--floe-ease-out)]',
-        'active:scale-[var(--floe-press-scale)]',
+        'transition-[color,background-color,border-color,opacity] duration-[var(--floe-duration-fast)] ease-[var(--floe-ease-out)] active:duration-0 motion-reduce:transition-none',
         'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--floe-plane)]',
         'disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed',
         variantStyles[local.variant ?? 'default'],

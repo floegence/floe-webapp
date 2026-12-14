@@ -30,31 +30,45 @@ function readResolvedClassicTokens(mode: 'light' | 'dark'): Record<string, strin
 }
 
 describe('built-in shell theme presets', () => {
-  it('uses one neutral Classic Dark palette for renderer, preview and host metadata', () => {
+  it('projects the same shell into previews, editor selections and diagnostics', () => {
+    for (const preset of builtInShellThemePresets) {
+      const tokens = preset.semanticTokens!;
+      const editor = preset.monaco![preset.mode === 'dark' ? 'dark' : 'light']!.colors;
+      expect(preset.preview, preset.name).toEqual({
+        background: tokens['--background'], surface: tokens['--card'], primary: tokens['--primary'],
+        sidebar: tokens['--sidebar'], border: tokens['--border'],
+        colors: [1, 2, 3, 4, 5].map(index => tokens[`--chart-${index}`]),
+      });
+      for (const [role, token] of [
+        ['editor.selectionBackground', '--selection-bg'], ['editor.selectionForeground', '--selection-fg'],
+        ['editorError.foreground', '--error'], ['editorWarning.foreground', '--warning'], ['editorInfo.foreground', '--info'],
+      ] as const) expect(editor[role], `${preset.name}:${role}`).toBe(tokens[token]);
+    }
+  });
+
+  it('uses one Classic Dark palette for renderer, preview and host metadata', () => {
     const preset = builtInShellThemePresets.find((entry) => entry.name === 'classic-dark')!;
     const tokens = preset.semanticTokens!;
-    /* Paper Dark: a canvas that never reaches black, so a raised card reads as
-     * a separate sheet rather than a lighter rectangle on a void. */
-    expect(tokens['--background']).toBe('#0d0e0d');
-    expect(tokens['--card']).toBe('#161716');
-    expect(tokens['--popover']).toBe('#1a1b1a');
-    expect(tokens['--primary']).toBe('#e9e8e3');
-    expect(tokens['--activity-bar']).toBe('#0a0b0a');
+    expect(tokens['--background']).toBe('#11131d');
+    expect(tokens['--card']).toBe('#1b1f2d');
+    expect(tokens['--popover']).toBe('#232838');
+    expect(tokens['--primary']).toBe('#aca5ff');
+    expect(tokens['--activity-bar']).toBe('#0d101a');
     expect(preset.preview?.background.toLowerCase()).toBe(tokens['--background']);
     expect(preset.preview?.surface?.toLowerCase()).toBe(tokens['--card']);
     expect(preset.preview?.primary?.toLowerCase()).toBe(tokens['--primary']);
-    expect(preset.monaco?.dark?.rules.find((rule) => rule.token === 'keyword')?.foreground).toBe('#c4b5fd');
-    expect(tokens['--terminal-background']).toBe('#080908');
-    expect(tokens['--chart-4']).toBe('#e8756b');
+    expect(preset.monaco?.dark?.rules.find((rule) => rule.token === 'keyword')?.foreground).toBe('#cbadff');
+    expect(tokens['--terminal-background']).toBe('#0b0e18');
+    expect(tokens['--chart-4']).toBe('#fa87b0');
   });
 
   it('pairs Classic Light with the same quiet surface hierarchy', () => {
     const preset = builtInShellThemePresets.find((entry) => entry.name === 'classic-light')!;
-    expect(preset.semanticTokens?.['--background']).toBe('#f6f4ef');
-    expect(preset.semanticTokens?.['--primary']).toBe('#1c1d1b');
+    expect(preset.semanticTokens?.['--background']).toBe('#f6f7fb');
+    expect(preset.semanticTokens?.['--primary']).toBe('#5146c5');
     expect(preset.preview?.background).toBe(preset.semanticTokens?.['--background']);
     expect(preset.preview?.surface).toBe(preset.semanticTokens?.['--card']);
-    expect(preset.monaco?.light?.rules.find((rule) => rule.token === 'keyword')?.foreground).toBe('#0b6bcb');
+    expect(preset.monaco?.light?.rules.find((rule) => rule.token === 'keyword')?.foreground).toBe('#7444ac');
   });
 
   it('keeps porcelain available as an opt-in preset', () => {
@@ -73,11 +87,11 @@ describe('built-in shell theme presets', () => {
     expect(getShellThemePresetsForMode(builtInShellThemePresets, 'dark')[0]?.name).toBe('porcelain-dark');
   });
 
-  it('ships all 28 presets with the default Porcelain theme first in each mode', () => {
-    expect(builtInShellThemePresets).toHaveLength(28);
+  it('ships 29 presets with Porcelain first in each mode', () => {
+    expect(builtInShellThemePresets).toHaveLength(29);
     expect(getShellThemePresetsForMode(builtInShellThemePresets, 'light')).toHaveLength(13);
-    expect(getShellThemePresetsForMode(builtInShellThemePresets, 'dark')).toHaveLength(15);
-    expect(new Set(builtInShellThemePresets.map((preset) => preset.name)).size).toBe(28);
+    expect(getShellThemePresetsForMode(builtInShellThemePresets, 'dark')).toHaveLength(16);
+    expect(new Set(builtInShellThemePresets.map((preset) => preset.name)).size).toBe(29);
 
     for (const preset of builtInShellThemePresets) {
       const mode = preset.mode === 'dark' ? 'dark' : 'light';

@@ -52,9 +52,9 @@ export function Input(props: InputProps) {
   };
 
   return (
-    <div class="relative">
+    <div class="relative grid min-w-0 grid-cols-1">
       <Show when={local.leftIcon}>
-        <div class="absolute start-2.5 top-1/2 -translate-y-1/2 text-[var(--floe-ink-quiet)] pointer-events-none">
+        <div class="col-start-1 row-start-1 self-center justify-self-start ms-2.5 relative text-[var(--floe-ink-quiet)] pointer-events-none">
           {local.leftIcon}
         </div>
       </Show>
@@ -67,20 +67,20 @@ export function Input(props: InputProps) {
         aria-invalid={local.error ? true : field['aria-invalid']}
         aria-describedby={joinAriaIds(field['aria-describedby'], local['aria-describedby'], ariaDescribedBy())}
         class={cn(
-          'floe-field w-full',
+          'floe-field col-start-1 row-start-1 min-w-0 w-full',
           'focus:outline-none',
           'disabled:cursor-not-allowed disabled:opacity-60',
           sizeStyles[local.size ?? 'md'],
           // Icon padding must come AFTER sizeStyles to override px-*
-          local.leftIcon && 'ps-10',
-          local.rightIcon && 'pe-10',
+          local.leftIcon && 'ps-8',
+          local.rightIcon && 'pe-8',
           local.class
         )}
         {...rest}
       />
 
       <Show when={local.rightIcon}>
-        <div class="absolute end-2.5 top-1/2 -translate-y-1/2 text-[var(--floe-ink-quiet)] pointer-events-none">
+        <div class="col-start-1 row-start-1 self-center justify-self-end me-2.5 relative text-[var(--floe-ink-quiet)] pointer-events-none">
           {local.rightIcon}
         </div>
       </Show>
@@ -446,7 +446,7 @@ export function AffixInput(props: AffixInputProps) {
         aria-invalid={local.error ? true : field['aria-invalid']}
         aria-disabled={rest.disabled ? true : undefined}
         class={cn(
-          'floe-field inline-flex items-center',
+          'floe-field inline-flex max-w-full items-center',
           rest.disabled && 'cursor-not-allowed',
           config().height
         )}

@@ -1,5 +1,6 @@
 import { For, createMemo, createSignal, createUniqueId, onMount, untrack } from 'solid-js';
 import { useFloeLocale } from '../../context/LocaleContext';
+import { ChevronLeft, ChevronRight } from '../icons';
 import { cn } from '../../utils/cn';
 import { createControllableValue } from './controllable';
 import { Button } from './Button';
@@ -128,7 +129,7 @@ export function Calendar(props: CalendarProps) {
           disabled={props.disabled || (!!props.min && month().slice(0, 7) <= props.min.slice(0, 7))}
           onClick={() => changeMonth(-1)}
         >
-          <span aria-hidden="true">{locale.direction === 'rtl' ? '›' : '‹'}</span>
+          <ChevronLeft class="size-4 rtl:rotate-180" />
         </Button>
         <span id={uid + '-month'} aria-live="polite" class="text-sm font-medium">
           {locale.date(parseCalendarDate(month().slice(0, 7) + '-01'), {
@@ -145,7 +146,7 @@ export function Calendar(props: CalendarProps) {
           disabled={props.disabled || (!!props.max && month().slice(0, 7) >= props.max.slice(0, 7))}
           onClick={() => changeMonth(1)}
         >
-          <span aria-hidden="true">{locale.direction === 'rtl' ? '‹' : '›'}</span>
+          <ChevronRight class="size-4 rtl:rotate-180" />
         </Button>
       </div>
       <table
@@ -194,9 +195,9 @@ export function Calendar(props: CalendarProps) {
                           'h-8 w-full rounded-control text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1',
                           value() === date
                             ? 'bg-primary text-primary-foreground'
-                            : 'hover:bg-accent',
-                          !date.startsWith(month().slice(0, 7)) && 'text-muted-foreground',
-                          unavailable(date) && 'opacity-40'
+                            : !unavailable(date) && 'hover:bg-[var(--floe-state-hover)]',
+                          value() !== date && !date.startsWith(month().slice(0, 7)) && 'text-muted-foreground',
+                          unavailable(date) ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
                         )}
                         onFocus={() => setFocus(date)}
                         onKeyDown={(event) => move(event, date)}

@@ -106,6 +106,7 @@ export function LinearProgress(props: LinearProgressProps) {
         {/* Buffer bar */}
         <Show when={local.buffer}>
           <div
+            data-floe-surface-part="progress-buffer"
             class="absolute inset-0 rounded-xs bg-[color-mix(in_srgb,var(--floe-ink)_16%,transparent)] transition-[width] duration-[var(--floe-duration-slow)] ease-[var(--floe-ease-out)]"
             style={{ width: `${bufferPercentage()}%` }}
           />
@@ -116,7 +117,7 @@ export function LinearProgress(props: LinearProgressProps) {
           data-floe-surface="raised"
           data-floe-surface-part="progress-fill"
           class={cn(
-            'h-full rounded-xs transition-[width] duration-[var(--floe-duration-slow)] ease-[var(--floe-ease-out)]',
+            'relative h-full rounded-xs transition-[width] duration-[var(--floe-duration-slow)] ease-[var(--floe-ease-out)]',
             colorStyles[color()].bar,
             local.striped && 'bg-striped',
             local.animated && local.striped && 'animate-stripe',
