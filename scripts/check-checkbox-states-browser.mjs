@@ -128,13 +128,20 @@ try {
           const faces = [];
           let releasedPalette;
           for (const candidate of ['baseline', version]) {
-            const probe = await browser.newPage({ viewport: { width: 1440, height: 1080 } });
+            const probe = await browser.newPage({ viewport: { width: 1440, height: 1080 }, reducedMotion: 'reduce' });
             await probe.goto(`${runtime.baseURL}/${candidate}-${entry}/dist/?panel=components&mode=${mode}`);
             await probe.waitForFunction(() => !!window.surfaceFixture);
             if (candidate === 'baseline') {
               releasedPalette = await probe.evaluate(() => {
                 const name = document.documentElement.dataset.floeShellTheme;
-                return window.surfaceFixture.themes.find(theme => theme.name === name).semanticTokens;
+                const palette = window.surfaceFixture.themes.find(theme => theme.name === name).semanticTokens;
+                const style = getComputedStyle(document.documentElement);
+                return {
+                  ...palette,
+                  '--floe-control-edge': 'color-mix(in srgb, var(--muted-foreground) 72%, var(--card))',
+                  '--floe-state-selected': style.getPropertyValue('--floe-state-selected'),
+                  '--floe-surface-edge': style.getPropertyValue('--floe-surface-edge'),
+                };
               });
             } else {
               await probe.evaluate(tokens => {
