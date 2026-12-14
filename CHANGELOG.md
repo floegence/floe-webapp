@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.108.1
+
+- Align Boot, Protocol and the Go smoke peer on Flowersec 8.3.6. The browser SDK releases stale proxy sessions when the active connection changes.
+
 ## 0.108.0
 
 - Refine the built-in shell palettes and add High Contrast Dark. Both high-contrast modes use the same feature contract for controls, navigation, window activation and keyboard focus. Existing preset IDs and per-mode preferences are preserved.
@@ -17,13 +21,13 @@
 
 ## 0.107.1
 
-- Boot and Protocol use Flowersec 8.3.1 with the updated WebSocket dependency.
+- Boot and Protocol use the updated Flowersec WebSocket dependency.
 - Workbench pans composite projected background regions independently, avoiding a full canvas repaint as frames, fills and hatching move.
 - Document widgets can opt into `compact_zoom` to draw at the displayed size when the canvas is zoomed out. Their contents retain world-space dimensions and their frames follow the same projected coordinates.
 
 ## 0.107.0
 
-- Boot and Protocol now use Flowersec 8.3.0. Public browser connections can require hybrid key exchange with a matching grant and enabled peer; HTTP Direct and Desktop private-loopback remain separate profiles.
+- Public browser connections can require hybrid key exchange with a matching grant and enabled peer; HTTP Direct and Desktop private-loopback remain separate profiles.
 - An unspent lease retired by the SDK no longer prevents a replacement session from connecting.
 
 ## 0.106.1
@@ -40,7 +44,7 @@
 
 ## 0.105.3
 
-- Boot and Protocol pin Flowersec 7.3.0, matching Gateways that accept direct WebSocket sessions through explicitly configured forwarded ports.
+- Boot and Protocol support Gateways that accept direct WebSocket sessions through explicitly configured forwarded ports.
 
 ## 0.105.2
 
@@ -52,11 +56,11 @@
 
 ## 0.104.1
 
-- Boot and Protocol use Flowersec 7.2.1 so established browser sessions can reconnect after network interruptions and runtime restarts. Protocol and policy failures still stop the controller.
+- Established browser sessions can reconnect after network interruptions and runtime restarts. Protocol and policy failures still stop the controller.
 
 ## 0.104.0
 
-- Boot and Protocol use Flowersec 7.2.0. Upgrade the issuing control plane, tunnel and session peers together: public connections require Transport v5 and do not negotiate the older wire.
+- Upgrade the issuing control plane, tunnel and session peers together: public connections require Transport v5 and do not negotiate the older wire.
 - Keep image annotation drags through native mouse capture loss. The matching pointer release commits the final geometry; cancellation or blur discards the gesture.
 
 ## 0.103.7
