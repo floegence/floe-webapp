@@ -8,6 +8,8 @@ export interface TooltipProps {
   children: JSX.Element;
   placement?: 'top' | 'bottom' | 'left' | 'right';
   delay?: number;
+  /** Suppress the floating label without remounting the trigger. */
+  disabled?: boolean;
   class?: string;
   triggerClass?: string;
   /** Escape a scrolling navigation rail while retaining viewport anchoring. */
@@ -20,7 +22,7 @@ export interface TooltipProps {
 export function Tooltip(props: TooltipProps) {
   const [visible, setVisible] = createSignal(false);
   const tooltipPresence = createFloatingPresence({
-    open: visible,
+    open: () => visible() && !props.disabled,
     element: () => panelRef,
   });
   let triggerRef: HTMLDivElement | undefined;

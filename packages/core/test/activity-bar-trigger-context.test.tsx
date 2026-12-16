@@ -12,9 +12,45 @@ const disposers: Array<() => void> = [];
 afterEach(() => {
   while (disposers.length > 0) disposers.pop()?.();
   document.body.innerHTML = '';
+  vi.unstubAllGlobals();
 });
 
 describe('ActivityBar disclosure trigger context', () => {
+  it('preserves focus when toggling one tooltip and leaves other labels intact', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    const host = document.createElement('div');
+    document.body.append(host);
+    const Icon = () => <svg />;
+    const [tooltip, setTooltip] = createSignal(false);
+    disposers.push(
+      render(
+        () => (
+          <ActivityBar
+            activeId="files"
+            onActiveChange={() => undefined}
+            items={[
+              { id: 'apps', icon: Icon, label: 'Apps', tooltip: tooltip(), ariaHasPopup: 'dialog' },
+              { id: 'files', icon: Icon, label: 'Files' },
+            ]}
+          />
+        ),
+        host
+      )
+    );
+
+    const apps = host.querySelector<HTMLButtonElement>('[aria-label="Apps"]')!;
+    const hint = () => document.querySelector('[role="tooltip"]:not([aria-hidden="true"])');
+    apps.focus();
+    expect(hint()).toBeNull();
+    setTooltip(true);
+    await vi.waitFor(() => expect(hint()?.textContent).toBe('Apps'));
+    setTooltip(false);
+    expect(hint()).toBeNull();
+    expect(document.activeElement).toBe(apps);
+    host.querySelector<HTMLButtonElement>('[aria-label="Files"]')!.focus();
+    await vi.waitFor(() => expect(hint()?.textContent).toBe('Files'));
+  });
+
   it('reorders by keyboard without navigating, replacing buttons or touching fixed entries', () => {
     const host = document.createElement('div'); document.body.append(host);
     const [ids, setIDs] = createSignal(['files', 'terminal', 'plugins']);

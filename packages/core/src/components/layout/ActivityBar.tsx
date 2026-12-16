@@ -15,6 +15,8 @@ export interface ActivityBarItem {
   id: string;
   icon: Component<{ class?: string; active?: boolean }>;
   label: string;
+  /** Set to false when a hover panel already identifies the item. */
+  tooltip?: boolean;
   /** Fixed disclosures may opt out of user ordering. */
   reorderable?: boolean;
   badge?: number | string | (() => number | string | undefined);
@@ -201,7 +203,14 @@ function ActivityBarButton(props: ActivityBarButtonProps) {
   };
 
   return (
-    <Tooltip content={props.item.label} placement="right" delay={0} triggerClass="shrink-0" portalScope="viewport">
+    <Tooltip
+      content={props.item.label}
+      disabled={props.item.tooltip === false}
+      placement="right"
+      delay={0}
+      triggerClass="shrink-0"
+      portalScope="viewport"
+    >
       <button
         ref={buttonRef}
         type="button"

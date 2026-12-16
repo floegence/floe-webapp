@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.109.0
+
+- Activity Bar items can set `tooltip: false` to keep a hover panel as the only label. Disabling a Tooltip preserves its trigger, accessible name and keyboard focus.
+
 ## 0.108.1
 
 - Align Boot, Protocol and the Go smoke peer on Flowersec 8.3.6. The browser SDK releases stale proxy sessions when the active connection changes.
