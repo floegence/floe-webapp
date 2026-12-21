@@ -167,6 +167,35 @@ describe('InfiniteCanvas wheel routing', () => {
     );
   });
 
+  it('combines wheel ticks around their own anchors and yields to an external camera change', () => {
+    vi.useFakeTimers();
+    const host = document.createElement('div');
+    const commit = vi.fn();
+    const [viewport, setViewport] = createSignal(INITIAL_VIEWPORT);
+    mount(() => <InfiniteCanvas viewport={viewport()} onViewportChange={commit}><div /></InfiniteCanvas>, host);
+    const canvas = host.querySelector<HTMLElement>('.floe-infinite-canvas')!;
+    mockCanvasRect(canvas);
+    const view = canvas.firstElementChild as HTMLElement;
+    const before = view.style.transform;
+    dispatchWheel(canvas, -120);
+    canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, clientX: 420, clientY: 260 }));
+    expect(view.style.transform).toBe(before);
+    vi.advanceTimersByTime(32);
+    expect(view.style.transform).not.toBe(before);
+    expect(commit).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(100);
+    expect(commit).toHaveBeenCalledTimes(1);
+    const next = commit.mock.calls[0]![0];
+    expect(next.scale).toBeCloseTo(1);
+    expect(next.x).toBeCloseTo(220 + 100 * (1 - Math.exp(-120 * 0.0014)));
+    expect(next.y).toBeCloseTo(140);
+    dispatchWheel(canvas, 50);
+    setViewport({ x: 0, y: 0, scale: 0.5 });
+    vi.advanceTimersByTime(160);
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(view.style.transform).toBe('translate(0px, 0px) scale(0.5)');
+  });
+
   it('yields wheel ownership to explicit local wheel consumers', () => {
     vi.useFakeTimers();
 

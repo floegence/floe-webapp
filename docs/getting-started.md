@@ -496,7 +496,9 @@ Custom widget bodies also receive shared host-state hints through `WorkbenchWidg
 
 If a widget uses terminal/editor-style virtual input with a proxy textarea or hidden focus helper, wrap that activation boundary with `data-floe-workbench-widget-activation-surface="true"`. The shared shell will then keep the first click on the widget-owned activation path instead of treating the helper node like a native typing target.
 
-When a widget opts into `renderMode: 'projected_surface'`, the recommended contract is:
+For dense projected documents, set `projectedSurfaceScaleBehavior` to `compact_zoom`. During zoom, the outer transform follows the pointer and the document retains its layout, focus and selection. After 160 ms without scale changes, visible frames adopt the display size below 100%, one per animation frame. Offscreen frames wait until visible. The HUD follows the live camera while wheel commits remain debounced.
+
+Follow these guidelines for `renderMode: 'projected_surface'` widgets.
 
 - keep the widget body mounted by `widget.id` and let the shared shell own geometry / z-order updates;
 - read `surfaceMetrics?.()` only in the few business widgets that truly need projected rect data;

@@ -89,6 +89,7 @@ const widgetDefinitions: readonly WorkbenchWidgetDefinition[] = [
         ? 'projected_surface'
         : 'canvas_scaled',
     type: 'test.panel',
+    projectedSurfaceScaleBehavior: 'compact_zoom',
     label: 'Workspace',
     icon: () => null,
     body: () => (

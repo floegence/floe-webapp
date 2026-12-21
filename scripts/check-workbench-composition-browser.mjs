@@ -125,6 +125,37 @@ try {
       const noteNode = await note.elementHandle();
       const widgetInput = page.getByRole('textbox', { name: 'Widget input' });
       const inputNode = await widgetInput.elementHandle();
+      if (engine.endsWith('projected')) {
+        const initial = await page.evaluate(() => window.workbenchFixture.state());
+        await widgetInput.fill('Retain this selection');
+        await widgetInput.evaluate(el => el.setSelectionRange(7, 11));
+        for (const scale of [0.4, 0.65, 1.2, 1]) {
+          const measurement = await inputNode.evaluate(async (input, scale) => {
+            const widget = input.closest('.workbench-widget');
+            const surface = widget.querySelector('.workbench-widget__surface');
+            const width = surface.offsetWidth;
+            window.workbenchFixture.setState(s => ({ ...s, viewport: { x: -100, y: 30, scale } }));
+            const live = input.getBoundingClientRect();
+            await new Promise(resolve => window.setTimeout(resolve, 240));
+            const settled = input.getBoundingClientRect();
+            return {
+              stable: width === surface.offsetWidth && input === document.activeElement &&
+                input.selectionStart === 7 && input.selectionEnd === 11,
+              hit: document.elementFromPoint(settled.x + settled.width / 2, settled.y + settled.height / 2) === input,
+              drift: Math.max(Math.abs(live.left - settled.left), Math.abs(live.top - settled.top)),
+              width: widget.getBoundingClientRect().width,
+              frame: widget.offsetWidth,
+              zoom: surface.style.zoom,
+            };
+          }, scale);
+          assert(measurement.hit && measurement.stable && measurement.drift <= 0.5,
+            engine + ' projected input ' + JSON.stringify(measurement));
+          assert(Math.abs(measurement.width - 340 * scale) < 1);
+          assert.equal(measurement.frame, Math.round(340 * Math.min(1, scale)));
+          assert.equal(measurement.zoom, '');
+        }
+        await page.evaluate(s => window.workbenchFixture.setState(s), initial);
+      }
       await widgetInput.fill('Keep widget state');
       await note.click();
       await note.fill('Save when mode changes');
@@ -1035,6 +1066,11 @@ try {
         'overview click preserves the chosen viewport'
       );
       await page.keyboard.press('Escape');
+      if (engine.endsWith('projected')) {
+        // Require the compact frame to settle before the separate idle layout check.
+        await page.waitForFunction(() => document.querySelector('.workbench-widget').offsetWidth === 119,
+          undefined, { timeout: 1000 });
+      }
       const themes = interactionsOnly
         ? []
         : await page.evaluate(() =>

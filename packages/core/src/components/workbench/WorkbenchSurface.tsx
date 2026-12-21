@@ -939,6 +939,7 @@ export function WorkbenchSurface(props: WorkbenchSurfaceProps) {
               backgroundLayers={model.backgroundLayers()}
               placementPreview={placementPreview()}
               viewport={model.viewport()}
+              bindLiveViewport={model.canvas.bindLiveViewport}
               canvasFrameSize={model.canvasFrameSize()}
               selectedWidgetId={selectedWidgetId()}
               selectedObject={selectedObject()}

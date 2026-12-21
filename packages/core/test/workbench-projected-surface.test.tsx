@@ -722,6 +722,7 @@ describe('Workbench projected surfaces', () => {
     document.body.appendChild(host);
 
     const [scale, setScale] = createSignal(1.5);
+    const [offset, setOffset] = createSignal(100);
     const projectionDefinitions: readonly WorkbenchWidgetDefinition[] = [
       widgetDefinitions[0]!,
       {
@@ -747,7 +748,7 @@ describe('Workbench projected surfaces', () => {
               created_at_unix_ms: 2,
             },
           ]}
-          viewport={{ x: 100, y: 50, scale: scale() }}
+          viewport={{ x: offset(), y: 50, scale: scale() }}
           canvasFrameSize={{ width: 1200, height: 800 }}
           selectedWidgetId="widget-preview"
           visualFrontOwnerId={null}
@@ -801,13 +802,36 @@ describe('Workbench projected surfaces', () => {
       expect(projectedWidget?.style.transform).toBe('translate(130px, 95px) scale(1.5)');
       setScale(0.4);
       await Promise.resolve();
+      expect(projectedWidget?.style.transform).toBe('translate(108px, 62px) scale(0.4)');
+      expect(projectedWidget?.style.width).toBe('400px');
+      vi.advanceTimersByTime(200);
       expect(projectedWidget?.style.transform).toBe('translate(108px, 62px)');
       expect(projectedWidget?.style.width).toBe('160px');
       expect(projectedWidget?.style.height).toBe('104px');
       expect(projectedSurface?.style.width).toBe('400px');
       expect(projectedSurface?.style.height).toBe('260px');
+      expect(projectedSurface?.style.transform).toBe('scale(0.4)');
+      const body = host.querySelector('[data-testid="projected-body"]');
+      setScale(0.5);
+      vi.advanceTimersByTime(100);
+      setScale(0.6);
+      vi.advanceTimersByTime(100);
+      expect(projectedWidget?.style.width).toBe('160px');
+      expect(projectedSurface?.style.transform).toBe('scale(0.4)');
+      expect(projectedWidget?.style.transform).toContain('translate(112px, 68px) scale(');
+      vi.advanceTimersByTime(100);
+      expect(projectedWidget?.style.width).toBe('240px');
+      expect(projectedSurface?.style.transform).toBe('scale(0.6)');
+      expect(host.querySelector('[data-testid="projected-body"]')).toBe(body);
+      setOffset(1400);
+      setScale(0.7);
+      vi.advanceTimersByTime(250);
+      expect(projectedWidget?.style.width).toBe('240px');
+      setOffset(100);
+      vi.advanceTimersByTime(200);
+      expect(projectedWidget?.style.width).toBe('280px');
       setScale(1);
-      await Promise.resolve();
+      vi.advanceTimersByTime(200);
       expect(projectedWidget?.style.transform).toBe('translate(120px, 80px) scale(1)');
     }
     expect(bodyMounts.get('widget-preview')).toBe(1);

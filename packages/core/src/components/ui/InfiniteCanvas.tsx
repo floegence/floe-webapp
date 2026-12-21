@@ -124,6 +124,20 @@ export function InfiniteCanvas(props: InfiniteCanvasProps) {
     pendingPan = undefined;
   };
   let wheelCommitTimer: number | undefined;
+  let pendingWheel: InfiniteCanvasPoint | undefined;
+  let wheelFrame: number | undefined;
+  const flushWheel = () => {
+    if (wheelFrame !== undefined) window.cancelAnimationFrame(wheelFrame);
+    wheelFrame = undefined;
+    const next = pendingWheel;
+    pendingWheel = undefined;
+    if (next) setLiveViewport(next);
+  };
+  const cancelWheel = () => {
+    clearWheelCommitTimer();
+    pendingWheel = undefined;
+    flushWheel();
+  };
   let suppressPanSurfaceClick = false;
   let clearPanSurfaceClickTimer: number | undefined;
 
@@ -185,6 +199,7 @@ export function InfiniteCanvas(props: InfiniteCanvasProps) {
     clearWheelCommitTimer();
     wheelCommitTimer = window.setTimeout(() => {
       wheelCommitTimer = undefined;
+      flushWheel();
       commitViewport(next);
     }, 90);
   };
@@ -217,7 +232,10 @@ export function InfiniteCanvas(props: InfiniteCanvasProps) {
 
   createEffect(() => {
     if (dragState()) return;
-    setLiveViewport(sanitizeViewport(props.viewport));
+    const next = sanitizeViewport(props.viewport);
+    // An explicit camera command takes precedence over a deferred wheel commit.
+    cancelWheel();
+    setLiveViewport(next);
   });
 
   createEffect(() => {
@@ -273,7 +291,7 @@ export function InfiniteCanvas(props: InfiniteCanvasProps) {
   });
 
   onCleanup(() => {
-    clearWheelCommitTimer();
+    cancelWheel();
     dragSession?.stop({ reason: 'manual_stop', commit: true });
     dragSession = undefined;
     clearPanSurfaceClickSuppression();
@@ -282,6 +300,7 @@ export function InfiniteCanvas(props: InfiniteCanvasProps) {
   const handlePointerDown: JSX.EventHandler<HTMLDivElement, PointerEvent> = (event) => {
     const explicitPan = event.button === 1 || (event.button === 0 && spaceHeld);
     if (event.button !== 0 && event.button !== 1) return;
+    flushWheel();
 
     const targetRole = explicitPan ? 'canvas' : resolveTargetRole(event.target);
     if (targetRole === 'canvas') {
@@ -371,19 +390,20 @@ export function InfiniteCanvas(props: InfiniteCanvasProps) {
   // about implicit non-passive wheel listeners otherwise, since it can't tell
   // whether a JSX-bound handler plans to call preventDefault.
   const handleWheel = (event: WheelEvent) => {
-    const rect = rootRef?.getBoundingClientRect();
-    if (!rect) return;
     const routing = (props.resolveWheelRouting ?? resolveSurfaceWheelRouting)({
       target: event.target,
       disablePanZoom: !!props.disablePanZoom,
       wheelInteractiveSelector: wheelInteractiveSelector(),
     });
     if (routing.kind !== 'canvas_zoom') return;
+    const rect = rootRef?.getBoundingClientRect();
+    if (!rect) return;
 
     event.preventDefault();
     props.onViewportInteractionStart?.('wheel');
 
-    const current = liveViewport();
+    // Integrate every tick at its own pointer position, publish once per frame.
+    const current = pendingWheel ?? liveViewport();
     const localPoint = clientToCanvasLocal(rect, {
       clientX: event.clientX,
       clientY: event.clientY,
@@ -403,7 +423,8 @@ export function InfiniteCanvas(props: InfiniteCanvasProps) {
       nextScale,
     });
 
-    setLiveViewport(next);
+    pendingWheel = next;
+    wheelFrame ??= window.requestAnimationFrame(flushWheel);
     scheduleViewportCommit(next);
   };
 

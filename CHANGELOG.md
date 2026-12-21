@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.110.2
+
+- Workbench zoom now keeps compact documents at a stable layout size and settles visible frames individually. Wheel input preserves each pointer anchor, the scale display follows the live camera, and button zoom continues from the displayed scale.
+
 ## 0.110.1
 
 - Settings navigation keeps label typography and position stable when switching categories. Selection uses the row background and text and icon colors, including in forced colors mode.

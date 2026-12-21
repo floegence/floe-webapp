@@ -33,6 +33,7 @@ import {
   type ResolvedWorkbenchInteractionAdapter,
 } from './workbenchInteractionAdapter';
 import { createOwnerSafePropAccessor } from './workbenchOwnerSafeAccessors';
+import type { createProjectionQueue } from './workbenchMotion';
 import {
   WorkbenchWidgetHeaderContext,
   type WorkbenchWidgetHeaderProps,
@@ -116,6 +117,8 @@ export interface WorkbenchWidgetProps {
   filtered: boolean;
   layoutMode?: WorkbenchWidgetRenderMode;
   projectedViewport?: Accessor<WorkbenchViewport>;
+  queueProjection?: ReturnType<typeof createProjectionQueue>;
+  canvasFrameSize?: { width: number; height: number };
   surfaceReady?: boolean;
   interactionAdapter?: WorkbenchInteractionAdapter | ResolvedWorkbenchInteractionAdapter;
   viewport?: WorkbenchViewport;
@@ -537,22 +540,60 @@ export function WorkbenchWidget(props: WorkbenchWidgetProps) {
       scaleBehavior() === 'settle_sharp_zoom'
   );
   const useProjectedZoom = createMemo(
-    () =>
-      layoutMode() === 'projected_surface' &&
-      ((scaleBehavior() === 'compact_zoom' && projectedScale() < 1) ||
-        (projectedSharpEligible() && sharpProjection().enabled && sharpProjection().scale > 1.001))
+    () => projectedSharpEligible() && sharpProjection().enabled && sharpProjection().scale > 1.001
   );
+  const compact = createMemo(
+    () => layoutMode() === 'projected_surface' && scaleBehavior() === 'compact_zoom'
+  );
+  const [frameScale, setFrameScale] = createSignal(
+    untrack(() => compact() ? Math.min(1, projectedScale()) : 1)
+  );
+  const visible = createMemo(() => {
+    if (!compact() || filtered() || !surfaceReady()) return false;
+    const rect = surfaceMetrics()?.rect;
+    const frame = props.canvasFrameSize;
+    if (!rect || !frame) return true;
+    return rect.screenX < frame.width && rect.screenY < frame.height &&
+      rect.screenX + rect.screenWidth > 0 && rect.screenY + rect.screenHeight > 0;
+  });
+  // Keep the last raster and world-size document throughout the gesture.
+  // Rebase only the visible frame once quiet. CSS zoom here would invalidate
+  // the computed style of every descendant, even on the final frame.
+  createEffect(() => {
+    if (!visible() || isDragging() || isResizing()) return;
+    const next = Math.min(1, projectedScale());
+    if (next === frameScale()) return;
+    let withdraw: (() => void) | undefined;
+    const timer = window.setTimeout(() => {
+      const apply = () => setFrameScale(next);
+      if (props.queueProjection) withdraw = props.queueProjection(apply);
+      else apply();
+    }, PROJECTED_SHARP_SETTLE_MS);
+    onCleanup(() => {
+      window.clearTimeout(timer);
+      withdraw?.();
+    });
+  });
   const projectedSurfaceStyle = createMemo<JSX.CSSProperties | undefined>(() => {
     if (layoutMode() !== 'projected_surface') {
       return undefined;
     }
 
-    const scale = projectedScale();
+    if (compact()) {
+      return {
+        width: `${liveSize().width}px`,
+        height: `${liveSize().height}px`,
+        flex: 'none',
+        // Align the document origin with the frame's border box in both phases.
+        margin: '-1px',
+        transform: `scale(${frameScale()})`,
+      };
+    }
     if (useProjectedZoom()) {
       return {
         width: `${liveSize().width}px`,
         height: `${liveSize().height}px`,
-        zoom: `${scale}`,
+        zoom: `${projectedScale()}`,
       };
     }
 
@@ -595,16 +636,17 @@ export function WorkbenchWidget(props: WorkbenchWidgetProps) {
     if (layoutMode() === 'projected_surface') {
       const rect = surfaceMetrics()?.rect;
       const scale = projectedScale();
-      const zoomed = useProjectedZoom();
-      const width = zoomed ? (rect?.screenWidth ?? liveSize().width * scale) : liveSize().width;
-      const height = zoomed ? (rect?.screenHeight ?? liveSize().height * scale) : liveSize().height;
+      const base = compact() ? frameScale() : useProjectedZoom() ? scale : 1;
+      const width = liveSize().width * base;
+      const height = liveSize().height * base;
       return {
         ...shared,
         width: `${width}px`,
         height: `${height}px`,
-        transform: zoomed
+        transform: base !== 1 && base === scale
           ? `translate(${rect?.screenX ?? 0}px, ${rect?.screenY ?? 0}px)`
-          : `translate(${rect?.screenX ?? 0}px, ${rect?.screenY ?? 0}px) scale(${scale})`,
+          : `translate(${rect?.screenX ?? 0}px, ${rect?.screenY ?? 0}px) scale(${scale / base})`,
+        overflow: compact() ? 'clip' : undefined,
         zoom: '1',
       };
     }

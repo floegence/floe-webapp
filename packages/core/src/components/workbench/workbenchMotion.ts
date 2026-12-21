@@ -4,6 +4,30 @@ import type { WorkbenchWidgetMotionIntent } from './types';
 
 const WORKBENCH_WIDGET_ENTER_MOTION_MS = 140;
 
+// One canvas owns one queue. A new zoom or a disappearing widget withdraws
+// its work before the next frame, including when it leaves the visible area.
+export function createProjectionQueue() {
+  const pending = new Set<() => void>();
+  let frame: number | undefined;
+  const drain = () => {
+    frame = undefined;
+    const first = pending.values().next().value;
+    if (!first) return;
+    pending.delete(first);
+    first();
+    if (pending.size) frame ??= window.requestAnimationFrame(drain);
+  };
+  onCleanup(() => {
+    if (frame !== undefined) window.cancelAnimationFrame(frame);
+    pending.clear();
+  });
+  return (apply: () => void) => {
+    pending.add(apply);
+    frame ??= window.requestAnimationFrame(drain);
+    return () => pending.delete(apply);
+  };
+}
+
 function compact(value: unknown): string {
   return String(value ?? '').trim();
 }

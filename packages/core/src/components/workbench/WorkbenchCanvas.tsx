@@ -41,7 +41,7 @@ import {
   resolveWorkbenchWidgetRenderMode,
 } from './workbenchHelpers';
 import type { WorkbenchPlacementPreviewFrame } from './workbenchPlacement';
-import { createWorkbenchWidgetEnterMotionTracker } from './workbenchMotion';
+import { createProjectionQueue, createWorkbenchWidgetEnterMotionTracker } from './workbenchMotion';
 import { getWidgetEntry } from './widgets/widgetRegistry';
 
 export interface WorkbenchCanvasProps {
@@ -63,6 +63,7 @@ export interface WorkbenchCanvasProps {
   interactionAdapter?: WorkbenchInteractionAdapter | ResolvedWorkbenchInteractionAdapter;
   setCanvasFrameRef: (el: HTMLDivElement | undefined) => void;
   onViewportCommit: (viewport: WorkbenchViewport) => void;
+  bindLiveViewport?: (read: Accessor<WorkbenchViewport>) => void;
   onViewportInteractionStart?: (kind: 'wheel' | 'pan') => void;
   onCanvasContextMenu: (event: InfiniteCanvasContextMenuEvent) => void;
   onCanvasPointerDown?: (event: PointerEvent) => void;
@@ -117,6 +118,7 @@ interface WorkbenchProjectedWidgetSlotProps extends Omit<
   widgetById: () => Map<string, WorkbenchWidgetItem>;
   renderLayers: () => ReturnType<typeof createWorkbenchRenderLayerMap>;
   projectedViewport: Accessor<InfiniteCanvasPoint>;
+  queueProjection: ReturnType<typeof createProjectionQueue>;
   surfaceReady: boolean;
 }
 
@@ -152,6 +154,8 @@ function WorkbenchProjectedWidgetSlot(props: WorkbenchProjectedWidgetSlotProps) 
       layoutMode="projected_surface"
       viewport={props.projectedViewport()}
       projectedViewport={props.projectedViewport}
+      queueProjection={props.queueProjection}
+      canvasFrameSize={props.canvasFrameSize}
       surfaceReady={props.surfaceReady}
       onSelect={props.onSelectWidget}
       onActivate={props.onActivateWidget}
@@ -237,6 +241,7 @@ function WorkbenchProjectedStickyNoteSlot(props: WorkbenchProjectedStickyNoteSlo
 }
 
 export function WorkbenchCanvas(props: WorkbenchCanvasProps) {
+  const queueProjection = createProjectionQueue();
   const interactionAdapter = createMemo(() =>
     resolveWorkbenchInteractionAdapter(props.interactionAdapter)
   );
@@ -337,7 +342,9 @@ export function WorkbenchCanvas(props: WorkbenchCanvasProps) {
           })
         }
         disablePanZoom={props.locked}
-        overlay={(liveViewport) => (
+        overlay={(liveViewport) => {
+          props.bindLiveViewport?.(liveViewport);
+          return (
           <>
             <Show when={useProjectedCompositor()}>
               <div
@@ -415,6 +422,7 @@ export function WorkbenchCanvas(props: WorkbenchCanvasProps) {
                         onLayoutInteractionStart={props.onLayoutInteractionStart}
                         onLayoutInteractionEnd={props.onLayoutInteractionEnd}
                         projectedViewport={liveViewport}
+                        queueProjection={queueProjection}
                         surfaceReady={projectedSurfaceReady()}
                       />
                     )}
@@ -488,7 +496,8 @@ export function WorkbenchCanvas(props: WorkbenchCanvasProps) {
               )}
             </Show>
           </>
-        )}
+          );
+        }}
       >
         <WorkbenchCanvasField
           widgetDefinitions={props.widgetDefinitions}

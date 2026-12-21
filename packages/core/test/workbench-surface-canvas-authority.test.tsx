@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { createSignal } from 'solid-js';
+import { createSignal, untrack } from 'solid-js';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -141,6 +141,31 @@ async function flushWorkbenchInteraction(): Promise<void> {
 describe('WorkbenchSurface canvas authority', () => {
   afterEach(() => {
     document.body.innerHTML = '';
+  });
+
+  it('tracks live scale and keeps a button zoom over an uncommitted wheel zoom', () => {
+    vi.useFakeTimers();
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const [state, setState] = createSignal(createWorkbenchState());
+    const dispose = render(() => (
+      <WorkbenchSurface state={state} setState={setState} widgetDefinitions={widgetDefinitions} />
+    ), host);
+    try {
+      const canvas = host.querySelector<HTMLElement>('.floe-infinite-canvas')!;
+      mockCanvasRect(canvas);
+      dispatchWheel(canvas, -120);
+      vi.advanceTimersByTime(32);
+      const scale = Math.exp(120 * 0.0014);
+      expect(host.querySelector('.workbench-hud__scale')?.textContent).toBe(Math.round(scale * 100) + '%');
+      expect(untrack(state).viewport.scale).toBe(1);
+      host.querySelector<HTMLButtonElement>('.workbench-hud [aria-label="Zoom in"]')!.click();
+      vi.advanceTimersByTime(160);
+      expect(untrack(state).viewport.scale).toBeCloseTo(scale * 1.18);
+    } finally {
+      dispose();
+      vi.useRealTimers();
+    }
   });
 
   it('hands authority back to the canvas on blank-background clicks', async () => {

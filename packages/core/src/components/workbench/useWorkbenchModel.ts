@@ -291,7 +291,8 @@ export function useWorkbenchModel(options: UseWorkbenchModelOptions) {
     const ordered = [...widgets(), ...stickyNotes()].sort(compareWorkbenchLayerRenderOrder);
     return ordered.at(-1)?.id ?? null;
   });
-  const scaleLabel = createMemo(() => `${Math.round(viewport().scale * 100)}%`);
+  const [liveViewport, setLiveViewport] = createSignal(viewport);
+  const scaleLabel = createMemo(() => `${Math.round(liveViewport()().scale * 100)}%`);
 
   createEffect(() => {
     const ownerId = visualFrontOwnerId();
@@ -1198,7 +1199,8 @@ export function useWorkbenchModel(options: UseWorkbenchModelOptions) {
   };
 
   const adjustZoom = (direction: 'in' | 'out') => {
-    const vp = viewport();
+    cancelViewportNavigation();
+    const vp = liveViewport()();
     const frame = readCanvasFrameSize();
     const centerWorldX = (frame.width / 2 - vp.x) / vp.scale;
     const centerWorldY = (frame.height / 2 - vp.y) / vp.scale;
@@ -1550,6 +1552,7 @@ export function useWorkbenchModel(options: UseWorkbenchModelOptions) {
     },
 
     canvas: {
+      bindLiveViewport: (read: () => WorkbenchViewport) => setLiveViewport(() => read),
       openCanvasContextMenu,
       openWidgetContextMenu,
       openStickyNoteContextMenu,
