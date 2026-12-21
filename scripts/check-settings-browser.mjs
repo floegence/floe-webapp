@@ -15,13 +15,50 @@ try {
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/settings.html`);
   await page.getByRole('heading', { name: 'General', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Security & permissions', exact: true }).focus();
+  const general = page.getByRole('button', { name: 'General', exact: true });
+  const security = page.getByRole('button', { name: 'Security & permissions', exact: true });
+  await page.evaluate(() => document.fonts.ready);
+  const readLabel = (button) => button.evaluate(row => {
+    const label = row.querySelector('span');
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const { x, y, width, height } = range.getBoundingClientRect();
+    const style = getComputedStyle(label);
+    return {
+      text: {
+        family: style.fontFamily, size: style.fontSize, weight: style.fontWeight, style: style.fontStyle,
+        lineHeight: style.lineHeight, spacing: style.letterSpacing, x, y, width, height,
+      },
+      ink: style.color, icon: getComputedStyle(row.querySelector('svg')).stroke, fill: getComputedStyle(row).backgroundColor,
+    };
+  });
+  const idle = await readLabel(security);
+  await security.hover();
+  assert.deepEqual((await readLabel(security)).text, idle.text);
+  await security.click();
+  const selected = await readLabel(security);
+  assert.deepEqual(selected.text, idle.text, 'Selecting a settings category must keep the rendered label stationary');
+  assert.notEqual(selected.fill, idle.fill);
+  assert.notEqual(selected.ink, idle.ink);
+  assert.equal(idle.icon, idle.ink);
+  assert.equal(selected.icon, selected.ink);
+  await general.click();
+  assert.deepEqual(await readLabel(security), idle);
+  await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await page.getByRole('heading', { name: 'Security & permissions', exact: true }).waitFor();
-  assert.equal(await page.getByRole('button', { name: 'Security & permissions' }).getAttribute('aria-current'), 'page');
+  assert.equal(await security.getAttribute('aria-current'), 'page');
+  assert.deepEqual((await readLabel(security)).text, idle.text);
+  assert.notEqual(await security.evaluate(row => getComputedStyle(row).outlineStyle), 'none');
   // IMPORTANT: Selection uses the row surface, never an edge rail. Keyboard
   // focus remains independent and visible.
   assert.equal(await page.locator('.floe-settings-navigation__item[aria-current]').evaluate(element => getComputedStyle(element, '::before').content), 'none');
+  await page.emulateMedia({ forcedColors: 'active' });
+  const forced = await readLabel(security);
+  assert.notEqual(forced.fill, (await readLabel(general)).fill);
+  assert.equal(forced.icon, forced.ink);
+  assert.equal(await security.evaluate(row => getComputedStyle(row).outlineColor), forced.ink);
+  await page.emulateMedia({ forcedColors: 'none' });
   await page.getByRole('textbox', { name: 'Search settings' }).fill('no match');
   await page.getByText('No settings found').waitFor();
   await page.getByRole('textbox', { name: 'Search settings' }).fill('');

@@ -389,8 +389,9 @@ Use the controlled `ThemePicker` from `@floegence/floe-webapp-core/ui` for inlin
 appearance settings. Supply localized mode/preset labels and callbacks; the host
 owns persistence, pending admission and failures. Its intrinsic mode rail and
 responsive preview grid share the control scale, keyboard navigation and reduced
-motion/forced-color behavior. Settings navigation marks selection with a filled
-row, without an edge rail; keyboard focus remains independently visible.
+motion/forced-color behavior. Settings navigation indicates selection through the
+row background and the text and icon colors. Labels retain their typography and
+position. Keyboard focus remains independently visible.
 
 ### Settings disclosures
 

@@ -1,6 +1,7 @@
 import { createSignal, onMount } from 'solid-js';
 import { render } from 'solid-js/web';
 import { FloeProvider, useTheme, builtInShellThemePresets } from '@floegence/floe-webapp-core';
+import { Settings, Shield } from '@floegence/floe-webapp-core/icons';
 import { Input, SettingsLayout, SettingsNavigation, SettingsSection, SettingsList, SettingRow } from '@floegence/floe-webapp-core/ui';
 import '../../index.css';
 
@@ -8,7 +9,10 @@ function SettingsDemo() {
   const theme = useTheme();
   const [selected, setSelected] = createSignal('general');
   const [query, setQuery] = createSignal('');
-  const groups = [{ id: 'workspace', label: 'Workspace', items: [{ id: 'general', label: 'General' }, { id: 'security', label: 'Security & permissions' }] }];
+  const groups = [{ id: 'workspace', label: 'Workspace', items: [
+    { id: 'general', label: 'General', icon: Settings },
+    { id: 'security', label: 'Security & permissions', icon: Shield },
+  ] }];
   onMount(() => Object.assign(window, { settingsFixture: { theme, themes: builtInShellThemePresets } }));
   return (
     <div style={{ height: '100dvh', display: 'flex' }}>

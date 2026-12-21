@@ -1830,7 +1830,7 @@
   .floe-settings-navigation__item > span { min-width: 0; overflow-wrap: anywhere; }
   .floe-settings-navigation__item:hover { background: var(--floe-state-hover); }
   .floe-settings-navigation__item[aria-current='page'] {
-    background: var(--floe-state-selected); color: var(--floe-selected-ink); font-weight: 600;
+    background: var(--floe-state-selected); color: var(--floe-selected-ink);
   }
   /* IMPORTANT: Selected settings use a quiet filled row, never a left rail.
      Keep keyboard focus independent from the current navigation state. */
@@ -1884,7 +1884,17 @@
     .floe-setting-row__control { justify-content: start; max-width: 100%; }
   }
   @media (forced-colors: active) {
-    .floe-settings-navigation__item[aria-current='page'] { border-color: Highlight; }
+    .floe-settings-navigation__item[aria-current='page'] {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+      outline-color: HighlightText;
+    }
+    .floe-settings-navigation__item:not([aria-current]):hover {
+      background: Canvas;
+      color: ButtonText;
+      text-decoration: underline;
+    }
     .floe-settings-list, .floe-setting-row { border-color: CanvasText; }
   }
   @media (pointer: coarse) {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.110.1
+
+- Settings navigation keeps label typography and position stable when switching categories. Selection uses the row background and text and icon colors, including in forced colors mode.
+
 ## 0.110.0
 
 - Dropdown items can explain an unavailable action with a localized `disabledReason`.
