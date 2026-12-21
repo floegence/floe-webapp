@@ -1,3 +1,6 @@
 packages:
   - "packages/*"
   - "apps/*"
+
+updateNotifier: false
+confirmModulesPurge: false

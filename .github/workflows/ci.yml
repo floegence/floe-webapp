@@ -24,14 +24,12 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v6
         with:
-          node-version: 24.20.0
+          node-version-file: .node-version
 
       - name: Setup pnpm
         run: |
-          set -euo pipefail
-          PNPM_VERSION="$(node --input-type=module -e 'import fs from "node:fs"; const spec = JSON.parse(fs.readFileSync("package.json", "utf8")).packageManager; const match = /^pnpm@([^+]+)(?:\+.*)?$/.exec(spec); if (!match) throw new Error("Unsupported packageManager: " + spec); console.log(match[1]);')"
-          npm install -g "pnpm@${PNPM_VERSION}"
-          pnpm --version
+          ./scripts/bin/pnpm --version
+          echo "$GITHUB_WORKSPACE/scripts/bin" >> "$GITHUB_PATH"
 
       - name: Install
         run: pnpm install --frozen-lockfile

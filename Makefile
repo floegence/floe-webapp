@@ -11,60 +11,60 @@ async-layout:
 
 .PHONY: pre-push
 pre-push: check
-	pnpm audit:dependencies
-	pnpm test:workbench-composition
+	./scripts/bin/pnpm audit:dependencies
+	./scripts/bin/pnpm test:workbench-composition
 	node scripts/check-image-annotation-browser.mjs
-	pnpm test:input-focus
+	./scripts/bin/pnpm test:input-focus
 	node scripts/check-content-sizing-browser.mjs
 	node scripts/check-chart-axis-browser.mjs
 	node scripts/check-html-search-browser.mjs
-	pnpm test:event-stream-media
+	./scripts/bin/pnpm test:event-stream-media
 	node scripts/check-directory-create-browser.mjs
 	node scripts/check-bar-customization-browser.mjs
-	pnpm test:mobile-navigation
-	pnpm test:file-menu
+	./scripts/bin/pnpm test:mobile-navigation
+	./scripts/bin/pnpm test:file-menu
 	node scripts/check-pptx-browser.mjs
 	node scripts/check-graph-browser.mjs
-	pnpm test:progress-shimmer
+	./scripts/bin/pnpm test:progress-shimmer
 	node scripts/check-porcelain-visibility-browser.mjs
 	node scripts/check-floating-panel-browser.mjs
 	node scripts/check-floating-panel-lifecycle.mjs
-	pnpm test:diagrams
-	pnpm test:code-highlight
+	./scripts/bin/pnpm test:diagrams
+	./scripts/bin/pnpm test:code-highlight
 
 install:
-	pnpm install --frozen-lockfile
+	./scripts/bin/pnpm install --frozen-lockfile
 
 flowersec-smoke-peer:
 	cd scripts/flowersec-smoke-peer && GOWORK=off go test ./... && GOWORK=off go vet ./...
 
 lint:
-	pnpm lint
+	./scripts/bin/pnpm lint
 
 typecheck:
-	pnpm typecheck
+	./scripts/bin/pnpm typecheck
 
 test:
-	pnpm test -- --run
+	./scripts/bin/pnpm test -- --run
 
 build:
-	pnpm build
+	./scripts/bin/pnpm build
 
 verify:
-	pnpm verify
+	./scripts/bin/pnpm verify
 	node scripts/check-public-api.mjs
 
 packed-consumer:
 	node scripts/verify-npm-release-consumer.mjs --packed
 
 workbench-header:
-	pnpm test:workbench-header
+	./scripts/bin/pnpm test:workbench-header
 
 persistent-scrollbar:
-	pnpm test:persistent-scrollbar
+	./scripts/bin/pnpm test:persistent-scrollbar
 
 activity-navigation:
-	pnpm test:activity-navigation
+	./scripts/bin/pnpm test:activity-navigation
 	node scripts/check-keep-alive-browser.mjs
 
 .PHONY: bottom-bar-companion
@@ -73,7 +73,7 @@ bottom-bar-companion:
 
 .PHONY: settings
 settings:
-	pnpm test:settings
+	./scripts/bin/pnpm test:settings
 
 chat-media:
 	node scripts/check-chat-media-browser.mjs
@@ -87,7 +87,7 @@ input-history:
 
 .PHONY: pdf
 pdf:
-	pnpm test:pdf
+	./scripts/bin/pnpm test:pdf
 
 .PHONY: asset-recovery
 asset-recovery:
@@ -98,7 +98,7 @@ resource-cache:
 	node scripts/check-resource-cache-browser.mjs
 
 window-status:
-	pnpm test:window-status
+	./scripts/bin/pnpm test:window-status
 
 .PHONY: reload-placeholder
 reload-placeholder:
@@ -127,15 +127,15 @@ file-loading:
 
 .PHONY: compact-surfaces
 compact-surfaces:
-	pnpm test:compact-surfaces
+	./scripts/bin/pnpm test:compact-surfaces
 
 .PHONY: dialog
 dialog:
-	pnpm test:dialog
+	./scripts/bin/pnpm test:dialog
 
 .PHONY: adaptive-layout
 adaptive-layout:
-	pnpm test:adaptive-layout
+	./scripts/bin/pnpm test:adaptive-layout
 
 .PHONY: svg-editor-security
 svg-editor-security:
@@ -174,18 +174,18 @@ split-workspace:
 
 .PHONY: business-controls consumer-budgets
 business-controls:
-	pnpm test:business-controls
+	./scripts/bin/pnpm test:business-controls
 
 consumer-budgets:
-	pnpm test:consumer-budgets
+	./scripts/bin/pnpm test:consumer-budgets
 
 .PHONY: button-contrast
 button-contrast:
-	pnpm test:button-contrast
+	./scripts/bin/pnpm test:button-contrast
 
 .PHONY: checkbox-states
 checkbox-states:
-	pnpm test:checkbox-states
+	./scripts/bin/pnpm test:checkbox-states
 
 .PHONY: prompt-card
 prompt-card:

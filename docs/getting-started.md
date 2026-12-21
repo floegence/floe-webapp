@@ -2,8 +2,8 @@
 
 ## Prerequisites
 
-- Node.js `>= 24`
-- pnpm `>= 9`
+- Node.js `24.20.0` (the workspace version)
+- pnpm `10.34.10` via Corepack `0.37.0` for the pnpm examples. The repository includes a launcher for macOS and Linux.
 
 ## Skill First (required)
 
@@ -35,9 +35,10 @@ npx @floegence/floe-webapp-init my-app --template full
 - `minimal` (default) - Basic setup with FloeApp and a single page
 - `full` - Full setup with multiple pages, settings page, and theme toggle
 
-After scaffolding:
+After scaffolding with npx, run `npm install` and `npm run dev` from your new project directory. To scaffold with a pinned pnpm version, use pnpm directly.
 
 ```bash
+pnpm dlx @floegence/floe-webapp-init my-app
 cd my-app
 pnpm install
 pnpm dev
@@ -49,9 +50,14 @@ Each scaffolded project includes `./skills/floe-webapp` at project root.
 
 ### Install
 
+From the repository root, use the project launcher for a single command with `./scripts/bin/pnpm`. To run the examples below, put the launcher first for this shell session.
+
 ```bash
-pnpm install
+export PATH="$PWD/scripts/bin:$PATH"
+pnpm install --frozen-lockfile
 ```
+
+Make targets, CI and release builds already use this launcher. The launcher installs the pinned Corepack into `COREPACK_HOME` (default `.cache/corepack`) on first use. Set `COREPACK_ENABLE_NETWORK=0` to use cached tools only. A frozen install refreshes incompatible modules automatically and leaves the lockfile unchanged.
 
 ## Run the demo
 

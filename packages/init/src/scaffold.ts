@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { packageManager } from '../../../package.json';
 
 // Rename files that start with underscore to their proper names
 // This is needed because npm ignores certain files like .gitignore
@@ -9,7 +10,7 @@ const RENAME_MAP: Record<string, string> = {
   '_env.example': '.env.example',
 };
 
-export function copyDir(src: string, dest: string, projectName?: string) {
+export function copyDir(src: string, dest: string, projectName?: string, usePnpm = false) {
   fs.mkdirSync(dest, { recursive: true });
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
     const file = entry.name;
@@ -30,6 +31,10 @@ export function copyDir(src: string, dest: string, projectName?: string) {
         if (projectName && destFileName === 'package.json') {
           const pkg = JSON.parse(source.toString('utf-8'));
           pkg.name = projectName;
+          if (usePnpm) {
+            pkg.packageManager = packageManager;
+            pkg.pnpm = { ...pkg.pnpm, ignoredBuiltDependencies: ['esbuild'] };
+          }
           content = JSON.stringify(pkg, null, 2) + '\n';
         }
         fs.writeFileSync(destFile, content, { flag: 'wx' });

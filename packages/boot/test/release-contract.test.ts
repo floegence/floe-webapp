@@ -53,14 +53,28 @@ describe('release dependency and runtime contract', () => {
     expect(bootPkg.engines?.node).toBe(`>=${nodeVersion}`);
     expect(protocolPkg.engines?.node).toBe(`>=${nodeVersion}`);
     expect(initPkg.engines?.node).toBe(`>=${nodeVersion}`);
-    expect(ci).toContain(`node-version: ${nodeVersion}`);
-    expect(release).toContain(`node-version: ${nodeVersion}`);
+    expect(ci).toContain('node-version-file: .node-version');
+    expect(release).toContain('node-version-file: .node-version');
     expect(ci).toContain('run: pnpm lint');
     expect(ci).not.toMatch(/make check|playwright install|setup-go/u);
     expect(release).toContain('uses: actions/setup-go@v6');
     expect(release).toContain(`go-version: ${goVersion}`);
     expect(configuredNodeVersion).toBe(nodeVersion);
     expect(initBuild).toContain("target: 'node24'");
+  });
+
+  it('uses the workspace toolchain in development, CI and release builds', () => {
+    const root = readJson<PackageJson>('package.json');
+    expect(root.packageManager).toMatch(/^pnpm@\d+\.\d+\.\d+$/u);
+    expect(root.packageManager).toBe(`pnpm@${root.engines?.pnpm}`);
+    expect(readText('.corepack-version').trim()).toMatch(/^\d+\.\d+\.\d+$/u);
+    expect(readText('Makefile')).not.toMatch(/^\tpnpm /mu);
+    for (const name of ['ci', 'release']) {
+      const workflow = readText(`.github/workflows/${name}.yml`);
+      expect(workflow).toContain('./scripts/bin/pnpm --version');
+      expect(workflow).toContain('echo "$GITHUB_WORKSPACE/scripts/bin" >> "$GITHUB_PATH"');
+      expect(workflow).toContain('pnpm install --frozen-lockfile');
+    }
   });
 
   it('keeps all published package versions aligned', () => {
@@ -208,13 +222,13 @@ describe('release dependency and runtime contract', () => {
     expect(makefile).toMatch(
       /^check: install flowersec-smoke-peer lint typecheck test build verify packed-consumer window-status workbench-header persistent-scrollbar chat-media activity-navigation bottom-bar-companion settings input-history pdf asset-recovery resource-cache reload-placeholder remote-input remote-pointer mobile-viewport overlay-viewport file-loading compact-surfaces dialog directory-favorites adaptive-layout async-layout svg-editor-security graph-blob-workers graph-production tabs-accessibility inline-code long-thread-primitives split-workspace business-controls consumer-budgets button-contrast checkbox-states prompt-card context-menu-actions preview-search$/mu
     );
-    expect(makefile).toMatch(/^install:\n\tpnpm install --frozen-lockfile$/mu);
+    expect(makefile).toMatch(/^install:\n\t\.\/scripts\/bin\/pnpm install --frozen-lockfile$/mu);
     expect(makefile).toMatch(
       /^bottom-bar-companion:\n\tnode scripts\/check-bottom-bar-companion-browser\.mjs$/mu
     );
-    expect(makefile).toMatch(/^settings:\n\tpnpm test:settings$/mu);
+    expect(makefile).toMatch(/^settings:\n\t\.\/scripts\/bin\/pnpm test:settings$/mu);
     expect(rootPkg.scripts?.['test:settings']).toContain('node scripts/check-settings-heading-browser.mjs');
-    expect(makefile).toMatch(/^pre-push: check\n\tpnpm audit:dependencies$/mu);
+    expect(makefile).toMatch(/^pre-push: check\n\t\.\/scripts\/bin\/pnpm audit:dependencies$/mu);
     expect(readText('.githooks/pre-push')).toContain('scripts/check-main-snapshot.sh "$local_oid"');
     expect(readText('scripts/check-main-snapshot.sh')).toContain('make pre-push');
     expect(release).not.toMatch(/playwright install|run: pnpm test/u);

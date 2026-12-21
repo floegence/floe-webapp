@@ -27,6 +27,25 @@ describe('project scaffolding', () => {
     expect(JSON.parse(fs.readFileSync(path.join(target, 'package.json'), 'utf8'))).toEqual({ name: 'my-app', scripts: { dev: 'vite' } });
     expect(fs.readFileSync(path.join(target, 'index.html'), 'utf8')).toBe('<div id="root"></div>');
   });
+  it.each(['minimal', 'full'])('pins pnpm only for pnpm-generated %s projects', template => {
+    const { root } = fixture();
+    const source = path.join(__dirname, '../templates', template);
+    const base = JSON.parse(fs.readFileSync(path.join(source, '_package.json'), 'utf8'));
+    const workspace = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../package.json'), 'utf8'));
+    for (const usePnpm of [false, true]) {
+      const destination = path.join(root, usePnpm ? 'pnpm' : 'npm');
+      copyDir(source, destination, 'my-app', usePnpm);
+      const manifest = JSON.parse(fs.readFileSync(path.join(destination, 'package.json'), 'utf8'));
+      if (usePnpm) {
+        expect(manifest.packageManager).toBe(workspace.packageManager);
+        expect(manifest.pnpm.ignoredBuiltDependencies).toEqual(['esbuild']);
+        expect(manifest.pnpm.overrides).toEqual(base.pnpm.overrides);
+      } else {
+        expect(manifest.packageManager).toBeUndefined();
+        expect(manifest).toEqual({ ...base, name: 'my-app' });
+      }
+    }
+  });
   it.each(['package.json', 'index.html'])('refuses a destination symlink instead of replacing its target: %s', file => {
     const { root, source, target } = fixture();
     const owned = path.join(root, 'owned.json');

@@ -60,11 +60,13 @@ Workbench gives product-owned tools a persistent canvas with shared window chrom
 Create a new application with the scaffolding CLI:
 
 ```bash
-npx @floegence/floe-webapp-init my-app
+pnpm dlx @floegence/floe-webapp-init my-app
 cd my-app
 pnpm install
 pnpm dev
 ```
+
+For npm, run `npx @floegence/floe-webapp-init my-app`, then `npm install` and `npm run dev` in the project directory. Only `pnpm dlx` scaffolds pin the pnpm version.
 
 The default `minimal` template starts with `FloeApp` and one page. Use the fuller reference application when you want sample pages, settings, and theme switching:
 
@@ -185,23 +187,23 @@ node bounds and contribute to the graph bounds.
 
 ## Develop This Repository
 
-Requirements: Node.js `>= 24` and pnpm `>= 9`.
+Use Node.js `24.20.0` from `.node-version`. The repository launcher selects Corepack `0.37.0` from `.corepack-version` and pnpm `10.34.10` from `package.json` without changing global tools.
 
 ```bash
-pnpm install
-pnpm dev
+./scripts/bin/pnpm install --frozen-lockfile
+./scripts/bin/pnpm dev
 ```
 
 Useful commands:
 
 ```bash
-pnpm dev:dist     # run the demo against built package outputs
-make check        # lint, typecheck, test, build, and verify distributions
+./scripts/bin/pnpm dev:dist  # run the demo against built package outputs
+make check                   # lint, typecheck, test, build, and verify distributions
 ```
 
 The development lint engine uses ESLint 10 with the ESLint 9 recommended rule policy. Solid lint supports that engine. The pnpm override selects minimatch 11.0.10 for affected development dependencies.
 
-The live workspace development server imports `packages/*` source directly for fast startup and HMR. For the Cloudflare Pages demo, build with `pnpm build:demo` and publish `apps/demo/dist` with `NODE_VERSION=24`.
+The live workspace development server imports `packages/*` source directly for fast startup and HMR. For the Cloudflare Pages demo, build with `./scripts/bin/pnpm build:demo` and publish `apps/demo/dist` with `NODE_VERSION=24.20.0`.
 
 <details>
 <summary><strong>AI coding agents</strong></summary>

@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+
+root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+version=$(cat "$root/.corepack-version")
+export COREPACK_HOME="${COREPACK_HOME:-$root/.cache/corepack}"
+prefix="$COREPACK_HOME/floe-webapp-$version"
+bin="$prefix/node_modules/.bin"
+
+# An offline toolchain must also bootstrap from local caches only.
+if [ "${COREPACK_ENABLE_NETWORK:-}" = 0 ] || [ "${npm_config_offline:-}" = true ]; then
+  export COREPACK_ENABLE_NETWORK=0 npm_config_offline=true
+fi
+
+# Keep the host's Node installation and package-manager shims untouched.
+if [ ! -x "$bin/corepack" ] || [ "$("$bin/corepack" --version)" != "$version" ]; then
+  npm install --prefix "$prefix" --no-save --no-package-lock --ignore-scripts \
+    --no-fund --no-audit --prefer-offline --no-update-notifier "corepack@$version" >&2
+fi
+
+# Recursive package scripts, pack and test commands also invoke pnpm by name.
+export PATH="$bin:$PATH" COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+exec "$bin/corepack" pnpm "$@"

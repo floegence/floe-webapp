@@ -88,6 +88,9 @@ function run(command, args) {
 }
 
 const rawArgs = process.argv.slice(2);
+// pnpm 10 forwards the script separator. Vitest would stop parsing --exclude
+// flags after it and run the client-only tests in the root SSR environment.
+if (rawArgs[0] === '--') rawArgs.shift();
 const flags = rawArgs.filter(isFlag);
 const positional = rawArgs.filter((arg) => !isFlag(arg));
 const coreClientTestArgs = positional.filter(isCoreClientTestPath);

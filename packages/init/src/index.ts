@@ -35,6 +35,7 @@ Examples:
   npx @floegence/floe-webapp-init
   npx @floegence/floe-webapp-init my-app
   npx @floegence/floe-webapp-init my-app --template full
+  pnpm dlx @floegence/floe-webapp-init my-app
 `);
     process.exit(0);
   }
@@ -124,14 +125,15 @@ Examples:
     process.exit(1);
   }
 
-  copyDir(templateDir, root, path.basename(targetDir));
+  const usePnpm = process.env.npm_config_user_agent?.startsWith('pnpm/') ?? false;
+  copyDir(templateDir, root, path.basename(targetDir), usePnpm);
 
   // Done
   console.log(green('Done!\n'));
   console.log('Next steps:\n');
   console.log(`  cd ${bold(targetDir)}`);
-  console.log(`  pnpm install`);
-  console.log(`  pnpm dev\n`);
+  console.log(usePnpm ? '  pnpm install' : '  npm install');
+  console.log(usePnpm ? '  pnpm dev\n' : '  npm run dev\n');
   console.log(`Skill package:\n`);
   console.log(`  ${bold('skills/floe-webapp/SKILL.md')}\n`);
 }
