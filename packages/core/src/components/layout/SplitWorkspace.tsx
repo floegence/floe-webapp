@@ -2,7 +2,10 @@ import { For, Show, createMemo,
   createUniqueId, createSignal, onCleanup, type Accessor, type JSX } from 'solid-js';
 import { startPointerSession, type PointerSessionController } from '../ui/pointerSession';
 import { startHotInteraction } from '../../utils/hotInteraction';
+import { useResizeObserver } from '../../hooks/useResizeObserver';
 import {
+  constrainSplitWorkspace,
+  type SplitWorkspaceMinimum,
   dockSplitWorkspaceItem,
   measureSplitWorkspace,
   resizeSplitWorkspace,
@@ -17,6 +20,8 @@ export interface SplitWorkspaceProps {
   itemIds: readonly string[];
   activeId: string | null;
   compact?: boolean;
+  /** Per-pane minimum outer dimensions, including the header, in local CSS pixels. */
+  minimumSize?: SplitWorkspaceMinimum;
   maximizedId?: string | null;
   showHeaders?: boolean;
   class?: string;
@@ -43,6 +48,17 @@ export function SplitWorkspace(props: SplitWorkspaceProps) {
     null
   );
   const geometry = createMemo(() => measureSplitWorkspace(preview() ?? props.layout));
+  const size = useResizeObserver(() => props.minimumSize && root, { preserveWhenHidden: true });
+  const constraints = createMemo(() => {
+    const bounds = size();
+    if (bounds && props.minimumSize) return constrainSplitWorkspace(props.layout, bounds, props.minimumSize);
+  });
+  const resized = (tree: SplitWorkspaceLayout, id: string, ratio: number) =>
+    resizeSplitWorkspace(tree, id, ratio, constraints()?.dividers.get(id));
+  const commitResize = (tree: SplitWorkspaceLayout, id: string, ratio: number) => {
+    const next = resized(tree, id, ratio);
+    if (next !== tree) props.onLayoutChange(next);
+  };
   const soloId = () => (props.compact ? props.activeId : props.maximizedId);
   const isVisible = (id: string) => (soloId() ? soloId() === id : geometry().panes.has(id));
   const dragType = 'application/x-floe-split-workspace';
@@ -95,7 +111,7 @@ export function SplitWorkspace(props: SplitWorkspaceProps) {
         if (frame !== undefined) return;
         frame = requestAnimationFrame(() => {
           frame = undefined;
-          setPreview(resizeSplitWorkspace(initial, divider.id, ratio));
+          setPreview(resized(initial, divider.id, ratio));
         });
       },
       onEnd: (end) => {
@@ -106,7 +122,7 @@ export function SplitWorkspace(props: SplitWorkspaceProps) {
         finishHot?.();
         finishHot = undefined;
         document.removeEventListener('keydown', onEscape, true);
-        if (end.commit && props.layout === initial) props.onLayoutChange(resizeSplitWorkspace(initial, divider.id, ratio));
+        if (end.commit && props.layout === initial && !soloId()) commitResize(initial, divider.id, ratio);
       },
     });
   };
@@ -145,16 +161,18 @@ export function SplitWorkspace(props: SplitWorkspaceProps) {
     const source =
       draggedId || event.dataTransfer?.getData(dragType) || props.resolveExternalDrag?.(event);
     if (source && props.itemIds.includes(source)) {
-      props.onLayoutChange(
-        dockSplitWorkspaceItem(
-          props.layout,
-          source,
-          id,
-          drop()!.edge,
-          'split-' + instanceId + '-' + ++splitSequence
-        )
+      const next = dockSplitWorkspaceItem(
+        props.layout,
+        source,
+        id,
+        drop()!.edge,
+        'split-' + instanceId + '-' + ++splitSequence
       );
-      props.onActivate(source);
+      const bounds = size();
+      if (!bounds || !props.minimumSize || constrainSplitWorkspace(next, bounds, props.minimumSize).fits) {
+        props.onLayoutChange(next);
+        props.onActivate(source);
+      }
     }
     resetDrag();
   };
@@ -252,8 +270,8 @@ export function SplitWorkspace(props: SplitWorkspaceProps) {
                 tabindex="0"
                 aria-label={props.resizeLabel}
                 aria-orientation={d().axis === 'x' ? 'vertical' : 'horizontal'}
-                aria-valuemin={15}
-                aria-valuemax={85}
+                aria-valuemin={Math.round((constraints()?.dividers.get(id)?.min ?? 0.15) * 100)}
+                aria-valuemax={Math.round((constraints()?.dividers.get(id)?.max ?? 0.85) * 100)}
                 aria-valuenow={Math.round(d().ratio * 100)}
                 data-floe-split-divider={id}
                 class="absolute z-20 bg-border hover:bg-primary/50 focus-visible:bg-primary focus-visible:outline-none"
@@ -269,7 +287,7 @@ export function SplitWorkspace(props: SplitWorkspaceProps) {
                 onPointerDown={(event) => beginResize(event, d())}
                 onDblClick={() => {
                   if (props.layout)
-                    props.onLayoutChange(resizeSplitWorkspace(props.layout, id, 0.5));
+                    commitResize(props.layout, id, 0.5);
                 }}
                 onKeyDown={(event) => {
                   const keys =
@@ -286,7 +304,7 @@ export function SplitWorkspace(props: SplitWorkspaceProps) {
                         : event.key === 'Enter'
                           ? 0.5
                           : d().ratio + (event.key === keys[0] ? -0.05 : 0.05);
-                  props.onLayoutChange(resizeSplitWorkspace(props.layout, id, ratio));
+                  commitResize(props.layout, id, ratio);
                 }}
               />
             );

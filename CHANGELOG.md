@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.110.0
+
+- Dropdown items can explain an unavailable action with a localized `disabledReason`.
+- SplitWorkspace supports per-pane minimum sizes. Pointer and keyboard resizing preserve nested pane bounds, and hosts can use `constrainSplitWorkspace` to check available space before adding panes.
+
 ## 0.109.0
 
 - Activity Bar items can set `tooltip: false` to keep a hover panel as the only label. Disabling a Tooltip preserves its trigger, accessible name and keyboard focus.

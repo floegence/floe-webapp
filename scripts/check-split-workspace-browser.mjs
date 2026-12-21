@@ -32,12 +32,14 @@ try {
   await separator.focus(); await page.keyboard.press('ArrowRight');
   assert.equal(await separator.getAttribute('aria-valuenow'), '55');
   await page.keyboard.press('Enter'); assert.equal(await separator.getAttribute('aria-valuenow'), '50');
+  // Avoid the grid intersection, where a horizontal separator owns the pointer.
   const box = await separator.boundingBox();
   const before = await page.evaluate(() => window.workspace.state().commits);
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
-  await page.mouse.move(box.x + 90, box.y + box.height / 2, { steps: 8 });
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 4); await page.mouse.down();
+  await page.mouse.move(box.x + 90, box.y + box.height / 4, { steps: 8 });
   assert.equal(await page.evaluate(() => window.workspace.state().commits), before);
   await page.mouse.up(); assert.equal(await page.evaluate(() => window.workspace.state().commits), before + 1);
+  assert.ok(Number(await separator.getAttribute('aria-valuenow')) > 50);
   assert.equal(await page.locator('html').getAttribute('data-floe-hot-interaction'), null);
   for (const edge of ['left', 'right', 'top', 'bottom', 'center']) {
     await page.evaluate(() => window.workspace.preset('columns'));
@@ -50,6 +52,25 @@ try {
     assert.deepEqual(state.ids, ['right', 'bottom', 'center'].includes(edge) ? ['b', 'a'] : ['a', 'b']);
     assert.equal(state.active, 'a');
   }
+  await page.evaluate(() => { window.workspace.preset('three-columns'); window.workspace.bounded(true); });
+  const paneWidth = id => page.locator('[data-floe-split-pane="' + id + '"]').evaluate(el => el.clientWidth);
+  await separator.focus();
+  await page.keyboard.press('End');
+  assert.equal(await paneWidth('c'), 280);
+  await page.keyboard.press('Home');
+  assert.equal(await paneWidth('a'), 240);
+  const start = await separator.boundingBox();
+  await page.mouse.move(start.x + 2, start.y + 50);
+  await page.mouse.down();
+  await page.mouse.move(1200, start.y + 50, { steps: 12 });
+  await page.waitForFunction(() => document.querySelector('[data-floe-split-pane="c"]').clientWidth === 280);
+  await page.mouse.up();
+  assert.equal(await paneWidth('c'), 280);
+  await page.evaluate(() => { window.workspace.preset('rows'); });
+  await separator.focus();
+  await page.keyboard.press('End');
+  assert.equal(await page.locator('[data-floe-split-pane="b"]').evaluate(el => el.clientHeight), 160);
+  await page.evaluate(() => { window.workspace.bounded(false); window.workspace.preset('columns'); });
   await page.evaluate(() => window.workspace.maximize('b'));
   assert.equal(await page.locator('[data-floe-split-pane]:visible').count(), 1);
   await page.evaluate(() => window.workspace.maximize(null));

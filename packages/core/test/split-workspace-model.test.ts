@@ -3,6 +3,7 @@ import {
   dockSplitWorkspaceItem,
   isSplitWorkspaceLayout,
   measureSplitWorkspace,
+  constrainSplitWorkspace,
   presetSplitWorkspace,
   reconcileSplitWorkspace,
   removeSplitWorkspaceItem,
@@ -13,6 +14,21 @@ import {
 let sequence = 0;
 const id = () => 'split-' + ++sequence;
 describe('split workspace placement', () => {
+  it('protects every descendant at its current ratio when resizing ancestors', () => {
+    const tree = presetSplitWorkspace('three-columns', ['a','b','c'], id)!;
+    const minimum = (key: string) => ({ width: key === 'c' ? 280 : 240, height: 140 });
+    const limits = constrainSplitWorkspace(tree, { width: 1000, height: 300 }, minimum);
+    expect(limits.fits).toBe(true);
+    expect(limits.minimum.width).toBeCloseTo(840);
+    expect(limits.dividers.get(tree.id)?.min).toBeCloseTo(0.24);
+    expect(limits.dividers.get(tree.id)?.max).toBeCloseTo(0.44);
+    const resized = resizeSplitWorkspace(tree, tree.id, 0.8, limits.dividers.get(tree.id));
+    expect(measureSplitWorkspace(resized).panes.get('c')?.width).toBeCloseTo(28);
+    expect(constrainSplitWorkspace(resized, { width: 1000, height: 139 }, minimum).fits).toBe(false);
+    const small = constrainSplitWorkspace(tree, { width: 700, height: 300 }, minimum);
+    expect(small.fits).toBe(false);
+    expect(resizeSplitWorkspace(tree, tree.id, 0.8, small.dividers.get(tree.id))).toBe(tree);
+  });
   it('builds every preset without duplicating items or leaving geometry gaps', () => {
     for (const preset of [
       'single',

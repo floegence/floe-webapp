@@ -34,6 +34,8 @@ export interface DropdownItem {
   /** Visual emphasis for destructive actions. */
   tone?: 'default' | 'danger';
   disabled?: boolean;
+  /** Localized explanation for an unavailable command. */
+  disabledReason?: string;
   separator?: boolean;
   /** Submenu items for cascade dropdown */
   children?: DropdownItem[];
@@ -504,6 +506,8 @@ function DropdownMenuItem(props: DropdownMenuItemProps) {
           role="menuitem"
           id={menuItemId}
           disabled={props.item.disabled}
+          title={props.item.disabled ? props.item.disabledReason : undefined}
+          aria-description={props.item.disabled ? props.item.disabledReason : undefined}
           aria-haspopup={hasChildren() ? 'menu' : undefined}
           aria-expanded={hasChildren() ? submenuOpen() : undefined}
           data-floe-selected={props.selected && !hasChildren() ? 'true' : undefined}

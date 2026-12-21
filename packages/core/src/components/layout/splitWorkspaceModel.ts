@@ -90,14 +90,53 @@ export function reconcileSplitWorkspace(
     layout
   );
 }
+export type SplitWorkspaceSize = Readonly<{ width: number; height: number }>;
+export type SplitWorkspaceMinimum = (id: string) => SplitWorkspaceSize;
+export type SplitWorkspaceRange = Readonly<{ min: number; max: number }>;
+
+/** Local CSS pixels. Moving one divider preserves all ratios below it, so a
+ * child requiring 200px at a quarter share needs 800px at its parent. */
+export function constrainSplitWorkspace(
+  layout: SplitWorkspaceLayout | null,
+  size: SplitWorkspaceSize,
+  minimumSize: SplitWorkspaceMinimum
+) {
+  const dividers = new Map<string, SplitWorkspaceRange>();
+  const visit = (node: SplitWorkspaceLayout, width: number, height: number): SplitWorkspaceSize => {
+    if (node.type === 'pane') return minimumSize(node.id);
+    const x = node.axis === 'x';
+    const a = node.ratio, b = 1 - a;
+    const first = visit(node.first, x ? width * a : width, x ? height : height * a);
+    const second = visit(node.second, x ? width * b : width, x ? height : height * b);
+    const extent = x ? width : height;
+    const min = Math.max(0.15, (x ? first.width : first.height) / extent);
+    const max = Math.min(0.85, 1 - (x ? second.width : second.height) / extent);
+    // A host can temporarily be smaller than both minima combined. Freeze
+    // that divider without changing the saved layout until space returns.
+    dividers.set(node.id, min <= max ? { min, max } : { min: a, max: a });
+    return {
+      width: x ? Math.max(first.width / a, second.width / b) : Math.max(first.width, second.width),
+      height: x ? Math.max(first.height, second.height) : Math.max(first.height / a, second.height / b),
+    };
+  };
+  const minimum = layout ? visit(layout, size.width, size.height) : { width: 0, height: 0 };
+  const fits = minimum.width <= size.width + 1e-6 && minimum.height <= size.height + 1e-6;
+  return { minimum, fits, dividers };
+}
+
 export function resizeSplitWorkspace(
   layout: SplitWorkspaceLayout,
   id: string,
-  ratio: number
+  ratio: number,
+  range?: SplitWorkspaceRange
 ): SplitWorkspaceLayout {
   if (!Number.isFinite(ratio)) return layout;
+  const min = Math.max(0.15, range?.min ?? 0.15);
+  const max = Math.min(0.85, range?.max ?? 0.85);
+  if (!(min <= max)) return layout;
+  const next = Math.max(min, Math.min(max, ratio));
   return mapSplitWorkspace(layout, id, (node) =>
-    node.type === 'split' ? { ...node, ratio: Math.max(0.15, Math.min(0.85, ratio)) } : node
+    node.type === 'split' && node.ratio !== next ? { ...node, ratio: next } : node
   );
 }
 export function dockSplitWorkspaceItem(

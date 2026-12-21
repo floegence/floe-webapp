@@ -239,7 +239,7 @@ describe('Dropdown surface scope', () => {
               tone: 'danger',
               icon: () => <span data-testid="danger-icon">!</span>,
             },
-            { id: 'disabled-delete', label: 'Disabled delete', tone: 'danger', disabled: true },
+            { id: 'disabled-delete', label: 'Disabled delete', tone: 'danger', disabled: true, disabledReason: 'Still in use' },
           ]}
           onSelect={() => {}}
         />
@@ -257,6 +257,8 @@ describe('Dropdown surface scope', () => {
     expect(items[0]?.classList.contains('text-error')).toBe(true);
     expect(items[0]?.querySelector('[data-testid="danger-icon"]')).toBeTruthy();
     expect(items[1]?.disabled).toBe(true);
+    expect(items[1]?.title).toBe('Still in use');
+    expect(items[1]?.getAttribute('aria-description')).toBe('Still in use');
     expect(items[1]?.classList.contains('text-error')).toBe(true);
     expect(items[1]?.classList.contains('opacity-50')).toBe(true);
   });
