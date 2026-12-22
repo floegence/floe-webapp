@@ -88,6 +88,7 @@ describe('release dependency and runtime contract', () => {
       const config = readJson<{overrides: Record<string, string>; pnpm: {overrides: Record<string, string>}}>(`packages/init/templates/${template}/_package.json`);
       expect(config.overrides.dompurify).toBe('^3.5.1');
       expect(config.overrides.katex).toBe('0.18.10');
+      expect(config.overrides.parse5).toBe('8.1.1');
       expect(config.overrides.rollup).toBe('4.68.1');
       expect(config.pnpm.overrides).toEqual(config.overrides);
     }

@@ -23,6 +23,7 @@
     "picomatch@4": "npm:@ryotsu/picomatch@4.0.7-a",
     "dompurify": "^3.5.1",
     "katex": "0.18.10",
+    "parse5": "8.1.1",
     "rollup": "4.68.1"
   },
   "pnpm": {
@@ -30,6 +31,7 @@
       "picomatch@4": "npm:@ryotsu/picomatch@4.0.7-a",
       "dompurify": "^3.5.1",
       "katex": "0.18.10",
+      "parse5": "8.1.1",
       "rollup": "4.68.1"
     }
   }

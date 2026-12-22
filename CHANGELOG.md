@@ -3,6 +3,7 @@
 ## 0.110.3
 
 - Activity Bar clicks tolerate horizontal drift and small vertical movements. Dragging starts after 8 CSS pixels of vertical travel. Label and badge updates preserve a pending click.
+- The workspace and both starter templates use parse5 8.1.1 for build tooling.
 
 ## 0.110.2
 
