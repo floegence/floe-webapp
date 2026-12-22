@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.110.3
+
+- Activity Bar clicks tolerate horizontal drift and small vertical movements. Dragging starts after 8 CSS pixels of vertical travel. Label and badge updates preserve a pending click.
+
 ## 0.110.2
 
 - Workbench zoom now keeps compact documents at a stable layout size and settles visible frames individually. Wheel input preserves each pointer anchor, the scale display follows the live camera, and button zoom continues from the displayed scale.
