@@ -1,10 +1,14 @@
 import { createEffect, createMemo, createSignal, onCleanup, untrack } from 'solid-js';
 import { startPointerSession, type PointerSessionController } from '../ui/pointerSession';
 
+const RAIL_DRAG_THRESHOLD_PX = 8;
+const sameBarOrder = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((key, index) => key === b[index]);
+
 export type BarDropPosition = Readonly<{ key: string; edge: 'before' | 'after'; order: string[] }>;
 export type BarDragTranslation = Readonly<{ key: string; x: number; y: number }>;
 export const sameBarDropPosition = (a: BarDropPosition | undefined, b: BarDropPosition | undefined) =>
-  a === b || Boolean(a && b && a.key === b.key && a.edge === b.edge && a.order.length === b.order.length && a.order.every((key, index) => key === b.order[index]));
+  a === b || Boolean(a && b && a.key === b.key && a.edge === b.edge && sameBarOrder(a.order, b.order));
 
 /** Read untransformed slots once per gesture, never from animated neighbors on each move. */
 export function measureBarSlots(elements: ReadonlyMap<string, HTMLElement>, axis: 'x' | 'y'): ReadonlyMap<string, number> {
@@ -57,18 +61,19 @@ export function createBarReorder(options: {
   onReorder: () => ((keys: string[]) => void) | undefined;
   container: () => HTMLElement | undefined;
 }) {
+  // Refreshing labels or badges must not cancel a press on the same keyed button.
+  const keys = createMemo(options.keys, undefined, { equals: sameBarOrder });
   const [dragging, setDragging] = createSignal<string>();
   const [position, setPosition] = createSignal<BarDropPosition | undefined>(undefined, { equals: sameBarDropPosition });
   const [translation, setTranslation] = createSignal<BarDragTranslation>();
   let session: PointerSessionController | undefined;
   let suppressClick = false;
-  let scrollFrame = 0;
   const cancel = (event: KeyboardEvent) => {
     if (event.key !== 'Escape' || !session) return;
     event.preventDefault(); event.stopPropagation(); session.stop({ commit: false });
   };
   createEffect(() => {
-    options.keys(); options.onReorder();
+    keys(); options.onReorder();
     session?.stop({ commit: false });
   });
   onCleanup(() => session?.stop({ commit: false }));
@@ -80,7 +85,7 @@ export function createBarReorder(options: {
     dragging, position, translation,
     keyDown(key: string, event: KeyboardEvent) {
       if (!options.onReorder()) return;
-      const order = keyboardBarOrder(options.keys(), key, event, 'y');
+      const order = keyboardBarOrder(keys(), key, event, 'y');
       if (order) commit(key, order);
     },
     consumeClick(event: MouseEvent) {
@@ -91,34 +96,42 @@ export function createBarReorder(options: {
     begin(key: string, event: PointerEvent) {
       if (event.button !== 0) return;
       suppressClick = false;
-      if (!options.onReorder() || !options.keys().includes(key)) return;
+      if (!options.onReorder() || !keys().includes(key)) return;
       session?.stop({ commit: false });
       const owner = event.currentTarget as HTMLElement;
       const startY = event.clientY;
-      const startX = event.clientX;
       const rail = options.container();
-      const startScroll = rail?.scrollTop ?? 0;
-      const slots = measureBarSlots(options.elements, 'y');
-      const transform = getComputedStyle(owner).transform;
-      const initial = typeof DOMMatrix === 'function' ? new DOMMatrix(transform === 'none' ? undefined : transform) : undefined;
-      const ownerRect = owner.getBoundingClientRect();
-      let pointerX = startX, pointerY = startY;
-      let moved = false;
+      const measureDrag = () => {
+        const transform = getComputedStyle(owner).transform;
+        const initial = typeof DOMMatrix === 'function' ? new DOMMatrix(transform === 'none' ? undefined : transform) : undefined;
+        return {
+          ownerRect: owner.getBoundingClientRect(), initialY: initial?.m42 ?? 0,
+          slots: measureBarSlots(options.elements, 'y'), startScroll: rail?.scrollTop ?? 0,
+        };
+      };
+      let pointerX = event.clientX, pointerY = startY;
+      let drag: ReturnType<typeof measureDrag> | undefined;
+      let scrollFrame = 0;
       const update = (x: number, y: number) => {
         pointerX = x; pointerY = y;
-        moved ||= Math.hypot(x - startX, y - startY) >= 5;
-        if (!moved) return;
-        setDragging(key);
-        const rect = options.container()?.getBoundingClientRect();
+        // Only movement along the rail can start a drag. Once started, returning
+        // to the original slot must not turn the gesture back into a click.
+        if (!drag) {
+          if (Math.abs(y - startY) < RAIL_DRAG_THRESHOLD_PX) return;
+          drag = measureDrag();
+          setDragging(key);
+          scrollFrame = requestAnimationFrame(scroll);
+        }
+        const { ownerRect, initialY, slots, startScroll } = drag;
+        const rect = rail?.getBoundingClientRect();
         const scrollDelta = (rail?.scrollTop ?? 0) - startScroll;
         const top = rect ? Math.max(rect.top, Math.min(rect.bottom - ownerRect.height, ownerRect.top + y - startY)) : ownerRect.top + y - startY;
-        setTranslation({ key, x: 0, y: top - ownerRect.top + (initial?.m42 ?? 0) + scrollDelta });
+        setTranslation({ key, x: 0, y: top - ownerRect.top + initialY + scrollDelta });
         setPosition(rect && x >= rect.left - 24 && x <= rect.right + 24 && y >= rect.top && y <= rect.bottom
-          ? barDropPosition(options.keys(), key, options.elements, 'y', y + scrollDelta, slots) : undefined);
+          ? barDropPosition(keys(), key, options.elements, 'y', y + scrollDelta, slots) : undefined);
       };
       const scroll = () => {
-        const rail = options.container();
-        if (moved && rail) {
+        if (rail) {
           const rect = rail.getBoundingClientRect();
           const distance = pointerY < rect.top + 28 ? pointerY - rect.top - 28
             : pointerY > rect.bottom - 28 ? pointerY - rect.bottom + 28 : 0;
@@ -130,22 +143,24 @@ export function createBarReorder(options: {
         }
         scrollFrame = requestAnimationFrame(scroll);
       };
-      scrollFrame = requestAnimationFrame(scroll);
       owner.ownerDocument.addEventListener('keydown', cancel, true);
       session = startPointerSession({ pointerEvent: event, captureEl: owner,
         onMove: point => update(point.clientX, point.clientY),
         onEnd: ({ commit: accepted, snapshot, reason }) => {
           accepted &&= reason === 'pointer_up' || reason === 'buttons_released';
-          update(snapshot.latestClientX, snapshot.latestClientY);
+          if (accepted) update(snapshot.latestClientX, snapshot.latestClientY);
           const proposal = position();
           cancelAnimationFrame(scrollFrame);
           session = undefined;
           owner.ownerDocument.removeEventListener('keydown', cancel, true);
           setDragging(undefined); setTranslation(undefined); setPosition(undefined);
-          // A canceled press still produces a native click on pointer release.
-          // Retain suppression until that click or the next explicit press.
-          suppressClick = moved || !accepted;
-          if (accepted && moved && proposal) commit(key, proposal.order);
+          // Capture also delivers clicks when the pointer was released outside.
+          suppressClick = !accepted || Boolean(drag);
+          if (!suppressClick) {
+            const rect = owner.getBoundingClientRect();
+            suppressClick = pointerX < rect.left || pointerX >= rect.right || pointerY < rect.top || pointerY >= rect.bottom;
+          }
+          if (accepted && proposal && !sameBarOrder(keys(), proposal.order)) commit(key, proposal.order);
         },
       });
     },

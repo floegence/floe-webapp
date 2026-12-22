@@ -80,7 +80,29 @@ try {
     }, theme);
     const rail = page.locator('nav'), dock = page.locator('.workbench-dock');
     const press = await rail.locator('[data-floe-bar-key="terminal"]').boundingBox();
-    await page.mouse.move(press.x + press.width / 2, press.y + press.height / 2);
+    const x = press.x + press.width / 2, y = press.y + press.height / 2;
+    for (const [dx, dy] of [[3, 4], [-12, 1], [0, -7]]) {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx, y + dy);
+      await page.mouse.up();
+      assert.equal(await page.locator('[data-active]').textContent(), 'terminal',
+        `Movement (${dx}, ${dy}) within the button must preserve the click`);
+      await rail.locator('[data-floe-bar-key="files"]').click();
+    }
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + press.width, y);
+    await page.mouse.up();
+    assert.equal(await page.locator('[data-active]').textContent(), 'files', 'Releasing beside the rail must not activate');
+    assert.deepEqual(await keys(rail), ['files', 'terminal', 'plugins']);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 8);
+    await page.mouse.move(x, y);
+    await page.mouse.up();
+    assert.equal(await page.locator('[data-active]').textContent(), 'files', 'A drag back to its start must not activate');
+    await page.mouse.move(x, y);
     await page.mouse.down(); await page.keyboard.press('Escape'); await page.mouse.up();
     assert.equal(await page.locator('[data-active]').textContent(), 'files', 'Escape before threshold must not activate');
     await rail.locator('[data-floe-bar-key="terminal"]').press('Enter');

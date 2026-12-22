@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createSignal } from 'solid-js';
+import { createSignal, untrack } from 'solid-js';
 import { render } from 'solid-js/web';
 
 import { ActivityBar } from '../src/components/layout/ActivityBar';
@@ -51,6 +51,31 @@ describe('ActivityBar disclosure trigger context', () => {
     await vi.waitFor(() => expect(hint()?.textContent).toBe('Files'));
   });
 
+  it('keeps a press across label updates but cancels it when the order changes', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const [label, setLabel] = createSignal('Terminal');
+    const [ids, setIDs] = createSignal(['files', 'terminal']);
+    const activate = vi.fn(), reorder = vi.fn();
+    const Icon = () => <svg />;
+    disposers.push(render(() => <ActivityBar activeId="files" onActiveChange={activate} onReorder={reorder}
+      items={ids().map(id => ({ id, label: id === 'terminal' ? label() : id, icon: Icon }))} />, host));
+    const button = host.querySelector<HTMLButtonElement>('[data-floe-bar-key="terminal"]')!;
+    button.getBoundingClientRect = () => new DOMRect(0, 48, 48, 48);
+    const press = (change: () => void) => {
+      const point = { bubbles: true, clientX: 24, clientY: 72 };
+      button.dispatchEvent(new MouseEvent('pointerdown', { ...point, buttons: 1 }));
+      change();
+      button.dispatchEvent(new MouseEvent('pointerup', point));
+      button.dispatchEvent(new MouseEvent('click', { ...point, detail: 1 }));
+    };
+    press(() => setLabel('Terminal (2)'));
+    expect(activate).toHaveBeenCalledTimes(1);
+    press(() => setIDs(['terminal', 'files']));
+    expect(activate).toHaveBeenCalledTimes(1);
+    expect(reorder).not.toHaveBeenCalled();
+  });
+
   it('reorders by keyboard without navigating, replacing buttons or touching fixed entries', () => {
     const host = document.createElement('div'); document.body.append(host);
     const [ids, setIDs] = createSignal(['files', 'terminal', 'plugins']);
@@ -61,7 +86,7 @@ describe('ActivityBar disclosure trigger context', () => {
     const terminal = host.querySelector<HTMLButtonElement>('[aria-label="terminal"]')!;
     terminal.focus();
     terminal.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', altKey: true, shiftKey: true, bubbles: true, cancelable: true }));
-    expect(ids()).toEqual(['terminal', 'files', 'plugins']);
+    expect(untrack(ids)).toEqual(['terminal', 'files', 'plugins']);
     expect(host.querySelector('button')).toBe(terminal);
     expect(document.activeElement).toBe(terminal);
     expect(activate).not.toHaveBeenCalled();
