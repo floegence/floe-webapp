@@ -66,6 +66,7 @@ export function createUIFirstSelection<T, M = undefined>(
   const [pending, setPending] = createSignal(false);
   let transaction: SelectionTransaction<T, M> | null = null;
   let nextTransactionId = 1;
+  let revision = 0;
   let disposed = false;
   let previewed = false;
 
@@ -83,19 +84,25 @@ export function createUIFirstSelection<T, M = undefined>(
   };
 
   const cancelTransaction = (resetVisual: boolean) => {
+    // Cancellation observers can synchronously issue a newer request, even
+    // one for the canonical value that has no pending transaction.
+    const token = ++revision;
     const current = transaction;
     transaction = null;
     previewed = false;
     setPending(false);
     if (current) emit('cancelled', current);
-    if (resetVisual && !disposed) setVisual(() => options.committed());
+    if (resetVisual && !disposed && token === revision) setVisual(() => options.committed());
+    return token;
   };
 
   const request = (value: T, metadata?: M) => {
     if (disposed) return;
-    if (transaction) cancelTransaction(false);
+    const token = transaction ? cancelTransaction(false) : ++revision;
+    if (disposed || token !== revision) return;
     previewed = false;
     setVisual(() => value);
+    if (disposed || token !== revision) return;
 
     if (equals(value, options.committed()) && !options.commitEqualRequests) {
       setPending(false);
@@ -112,6 +119,7 @@ export function createUIFirstSelection<T, M = undefined>(
     nextTransactionId += 1;
     transaction = current;
     setPending(true);
+    if (disposed || token !== revision) return;
     emit('requested', current);
 
     const isCurrent = () => !disposed && transaction === current;
@@ -139,7 +147,7 @@ export function createUIFirstSelection<T, M = undefined>(
         if (!isCurrent()) return;
         transaction = null;
         setPending(false);
-        setVisual(() => options.committed());
+        if (token === revision && !disposed) setVisual(() => options.committed());
       });
     };
     if (typeof requestAnimationFrame !== 'undefined' && options.commitBeforePaint?.(value, metadata)) {
@@ -156,11 +164,12 @@ export function createUIFirstSelection<T, M = undefined>(
 
   const commitNow = (value: T, metadata?: M) => {
     if (disposed) return;
-    cancelTransaction(false);
-    previewed = false;
+    const token = cancelTransaction(false);
+    if (disposed || token !== revision) return;
     setVisual(() => value);
+    if (disposed || token !== revision) return;
     if (!equals(value, options.committed())) options.commit(value, metadata);
-    setVisual(() => options.committed());
+    if (token === revision && !disposed) setVisual(() => options.committed());
   };
 
   createEffect(() => {
@@ -170,7 +179,7 @@ export function createUIFirstSelection<T, M = undefined>(
     const current = transaction;
     if (current && current.committing && equals(canonical, current.value)) return;
     if (current && canonicalChanged && !equals(canonical, current.value)) {
-      cancelTransaction(false);
+      if (cancelTransaction(false) !== revision) return;
     }
     if (!transaction || !equals(canonical, transaction.value)) {
       previewed = false;

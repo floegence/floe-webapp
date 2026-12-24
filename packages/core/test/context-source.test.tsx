@@ -97,6 +97,12 @@ describe('context source ownership', () => {
     selection.removeAllRanges();
     trigger.focus();
     expect(registry.capture()?.selection).toBe('Read this selected paragraph');
+    const another = surface();
+    registry.register({ id: 'another', element: another, read: () => null });
+    registry.activatePage('another');
+    expect(registry.capture()?.selection).toBe('');
+    registry.activatePage('reading');
+    expect(registry.capture()?.selection).toBe('');
     root.setAttribute('inert', '');
     expect(registry.capture()).toBeUndefined();
     registry.dispose();

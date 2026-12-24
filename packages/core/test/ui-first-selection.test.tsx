@@ -70,6 +70,32 @@ describe('createUIFirstSelection', () => {
     } finally { vi.unstubAllGlobals(); }
   });
 
+  it.each(['cancel', 'replace', 'commitNow'])('keeps a newer request from a cancellation callback during %s', action => {
+    const scheduled: VoidFunction[] = [];
+    createRoot((dispose) => {
+      const [committed, setCommitted] = createSignal('home');
+      const commits: string[] = [];
+      const selection = createUIFirstSelection({
+        committed,
+        commit: id => { commits.push(id); setCommitted(id); },
+        scheduleAfterPaint: callback => scheduled.push(callback),
+        onEvent: event => {
+          if (event.phase === 'cancelled' && event.value === 'a') selection.request('c');
+        },
+      });
+      selection.request('a');
+      if (action === 'cancel') selection.cancel();
+      else if (action === 'replace') selection.request('b');
+      else selection.commitNow('b');
+      expect(selection.visual()).toBe('c');
+      expect(selection.pending()).toBe(true);
+      while (scheduled.length) scheduled.shift()?.();
+      expect(commits).toEqual(['c']);
+      expect(selection.pending()).toBe(false);
+      dispose();
+    });
+  });
+
   it('presents intent before committing and content presentation', () => {
     const scheduled: Array<() => void> = [];
     const phases: UIFirstSelectionPhase[] = [];

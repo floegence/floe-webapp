@@ -150,12 +150,13 @@ try {
   await page.evaluate(() => {
     window.firstFrames = [];
     window.addEventListener('click', event => {
-      const id = event.target.closest('button[data-floe-bar-key]')?.dataset.floeBarKey;
+      const target = event.target.closest('button[data-floe-bar-key], [role="tab"]');
+      const id = target?.dataset.floeBarKey ?? target?.getAttribute('aria-label')?.toLowerCase();
       if (!id) return;
       requestAnimationFrame(() => {
         const current = document.querySelector('[data-floe-keep-alive-view]:not([aria-hidden])');
-        const button = document.querySelector('button[data-floe-bar-key][aria-pressed=true]');
-        window.firstFrames.push([id, button?.dataset.floeBarKey, current?.dataset.floeKeepAliveView]);
+        const selected = target.getAttribute('aria-pressed') === 'true' || target.getAttribute('aria-selected') === 'true';
+        window.firstFrames.push([id, selected && id, current?.dataset.floeKeepAliveView]);
       });
     });
   });
@@ -178,7 +179,7 @@ try {
   await page.locator('[data-floe-keep-alive-view="canvas"]:not([aria-hidden])').waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
   await switchTo('Files');
-  assert.equal(await page.evaluate(() => window.navigationSamples.at(-1).frames[0].displayed), false, 'mobile selection keeps its intent frame');
+  assert.deepEqual(await page.evaluate(() => window.firstFrames.at(-1)), ['files', 'files', 'canvas'], 'mobile selection keeps its intent frame');
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ checks: 'grid/list scroll, DOM identity, canvas pixels, cold loading, latest selection, resize, keyboard, reduced motion', warmSwitches: evidence.samples.length, intentP95Ms: p95(intent), contentP95Ms: p95(content), contentMaxMs: Math.max(...content), frameGapMaxMs: Math.max(...frameGaps), longTasks: evidence.longTasks.length }, null, 2));
 } finally {
