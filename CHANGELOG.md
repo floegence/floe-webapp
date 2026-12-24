@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.110.6
+
+- Shell can present retained desktop Activity pages with their selection. Cold and mobile navigation keep the previous ordering. Rail labels wait for hover and open immediately on keyboard focus.
+- Context sources can select a page without forcing layout or replacing an active nested document.
+
 ## 0.110.5
 
 - Porcelain Light now highlights selected text in soft blue with dark lettering. Primary actions keep their graphite fill.
