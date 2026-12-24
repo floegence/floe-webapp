@@ -207,7 +207,7 @@ function ActivityBarButton(props: ActivityBarButtonProps) {
       content={props.item.label}
       disabled={props.item.tooltip === false}
       placement="right"
-      delay={0}
+      keyboardFocusDelay={0}
       triggerClass="shrink-0"
       portalScope="viewport"
     >

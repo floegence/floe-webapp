@@ -20,6 +20,9 @@ export interface KeepAliveStackProps {
   /** When true, mounted views stay mounted after deactivation (default: true). */
   keepMounted?: boolean;
 
+  /** Receive a live membership query once, scoped to this stack's lifetime. */
+  onRetainedViews?: (has: (id: string) => boolean) => void;
+
   /** Publish activation effects synchronously or after the visible view has painted. */
   activationMode?: 'sync' | 'after-paint';
 
@@ -235,6 +238,9 @@ export function KeepAliveStack(props: KeepAliveStackProps) {
     const remaining = new Set(requestedIds());
     return [...previous.filter((id) => remaining.delete(id)), ...remaining];
   }, []);
+
+  const hasRetainedView = (id: string) => keepMounted() && renderedIds().includes(id);
+  createEffect(() => props.onRetainedViews?.(hasRetainedView));
 
   const hasActiveView = createMemo(() => {
     const id = activeId();

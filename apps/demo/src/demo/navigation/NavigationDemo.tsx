@@ -110,7 +110,7 @@ function NavigationShell() {
   return (
     <Shell
       sidebarMode="hidden"
-      activitySelectionMode="ui-first"
+      activitySelectionMode={new URLSearchParams(location.search).has('retained') ? 'retained-first' : 'ui-first'}
       activityItems={items}
       logo={<img src="/logo.svg" alt="Floe" class="h-7 w-7" />}
       topBarActions={(

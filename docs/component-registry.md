@@ -173,6 +173,14 @@ Notes:
 - For UI-first Activity navigation, set `Shell activitySelectionMode="ui-first"`
   and `ActivityAppsMain activationMode="after-paint"`. Selection feedback paints
   before the committed page changes; focus and other activation effects follow.
+- To show a retained desktop page with the selected control, opt into
+  `Shell activitySelectionMode="retained-first"`. One nested `ActivityAppsMain`
+  supplies live membership. Mobile, cold, absent or ambiguous stacks use UI-first
+  ordering. Requests coalesce until the frame. Eviction cancels pending reuse.
+  For joint frames both presentation events follow the commit. Keep
+  `activationMode="after-paint"` for effects that can wait until after display.
+  Activity labels open on sustained hover or immediately on keyboard focus.
+  A press cancels the pending label without moving the trigger.
 - `useViewActivation().visible()` follows committed visibility immediately and
   includes ancestor view visibility. Renderers use it to present retained content
   in the same update as its container. `active()` and `activationSeq()` retain

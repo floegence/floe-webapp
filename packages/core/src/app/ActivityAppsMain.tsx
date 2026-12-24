@@ -1,4 +1,5 @@
-import { createMemo, untrack, type Accessor } from 'solid-js';
+import { ActivityRetentionContext } from '../context/ActivityRetentionContext';
+import { createMemo, onCleanup, untrack, useContext, type Accessor } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { useLayout } from '../context/LayoutContext';
 import { useOptionalComponentRegistry, type FloeComponent } from '../context/ComponentRegistry';
@@ -44,6 +45,7 @@ function defaultInclude<TProtocol>(component: FloeComponent<TProtocol>): boolean
 
 export function ActivityAppsMain<TProtocol = unknown>(props: ActivityAppsMainProps<TProtocol>) {
   const layout = useLayout();
+  const retained = useContext(ActivityRetentionContext);
   const registry = useOptionalComponentRegistry<TProtocol>();
 
   const hasExplicitViews = untrack(() => Boolean(props.views));
@@ -71,6 +73,10 @@ export function ActivityAppsMain<TProtocol = unknown>(props: ActivityAppsMainPro
   return (
     <KeepAliveStack
       views={views()}
+      onRetainedViews={has => {
+        retained?.add(has);
+        onCleanup(() => retained?.delete(has));
+      }}
       activeId={activeId()}
       lazyMount={props.lazyMount}
       keepMounted={props.keepMounted}

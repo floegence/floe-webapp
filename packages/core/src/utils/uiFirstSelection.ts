@@ -1,5 +1,5 @@
 import { createEffect, createSignal, onCleanup, untrack, type Accessor } from 'solid-js';
-import { deferAfterPaint } from './defer';
+import { deferAfterPaint, deferNonBlocking } from './defer';
 
 export type UIFirstSelectionPhase =
   | 'requested'
@@ -26,6 +26,8 @@ export interface CreateUIFirstSelectionOptions<T, M = undefined> {
   /** Run the deferred commit even when the requested value already equals canonical state. */
   commitEqualRequests?: boolean;
   onEvent?: (event: UIFirstSelectionEvent<T, M>) => void;
+  /** Coalesce reusable targets into the frame that paints the selected control. */
+  commitBeforePaint?: (value: T, metadata: M | undefined) => boolean;
   scheduleAfterPaint?: (callback: () => void) => void;
 }
 
@@ -112,24 +114,44 @@ export function createUIFirstSelection<T, M = undefined>(
     setPending(true);
     emit('requested', current);
 
-    scheduleAfterPaint(() => {
-      if (disposed || transaction !== current) return;
-      emit('intent_presented', current);
+    const isCurrent = () => !disposed && transaction === current;
+    const commit = (joint: boolean) => {
+      if (!isCurrent()) return;
+      if (!joint) emit('intent_presented', current);
+      if (!isCurrent()) return;
       emit('commit_started', current);
+      if (!isCurrent()) return;
       current.committing = true;
       options.commit(current.value, current.metadata);
       current.committing = false;
-      if (disposed || transaction !== current) return;
+      if (!isCurrent()) return;
       emit('committed', current);
 
-      scheduleAfterPaint(() => {
-        if (disposed || transaction !== current) return;
+      if (!isCurrent()) return;
+      // Joint commits already run inside rAF. Report the next paint opportunity
+      // after this callback, without waiting through another animation frame.
+      const after = joint && !options.scheduleAfterPaint ? deferNonBlocking : scheduleAfterPaint;
+      after(() => {
+        if (!isCurrent()) return;
+        if (joint) emit('intent_presented', current);
+        if (!isCurrent()) return;
         emit('content_presented', current);
+        if (!isCurrent()) return;
         transaction = null;
         setPending(false);
         setVisual(() => options.committed());
       });
-    });
+    };
+    if (typeof requestAnimationFrame !== 'undefined' && options.commitBeforePaint?.(value, metadata)) {
+      requestAnimationFrame(() => {
+        if (!isCurrent()) return;
+        // A retained view may have been removed or the shell may have changed mode.
+        if (!options.commitBeforePaint?.(value, metadata)) return cancelTransaction(true);
+        commit(true);
+      });
+    } else {
+      scheduleAfterPaint(() => commit(false));
+    }
   };
 
   const commitNow = (value: T, metadata?: M) => {

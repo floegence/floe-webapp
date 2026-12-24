@@ -94,6 +94,16 @@ export function createContextSourceRegistry<T>(doc: Document) {
         }
       };
     },
+    /** Select a retained page without reading geometry, business data or DOM ranges.
+     * Its own active document keeps selection until a real focus or capture event. */
+    activatePage(id: string): void {
+      const page = sources.get(id);
+      if (!page || !available(page)) return;
+      if (active && sources.get(active.id) === active && available(active)
+        && page.element.contains(active.element)) return;
+      active = page;
+      selection = '';
+    },
     /** Hosts may forward activation from their authenticated embedded channel. */
     activate(id: string): void {
       activate(sources.get(id));

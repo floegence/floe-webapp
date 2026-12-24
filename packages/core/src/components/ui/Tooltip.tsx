@@ -8,6 +8,8 @@ export interface TooltipProps {
   children: JSX.Element;
   placement?: 'top' | 'bottom' | 'left' | 'right';
   delay?: number;
+  /** When set, show on keyboard focus only and ignore mouse focus after a press. */
+  keyboardFocusDelay?: number;
   /** Suppress the floating label without remounting the trigger. */
   disabled?: boolean;
   class?: string;
@@ -36,9 +38,8 @@ export function Tooltip(props: TooltipProps) {
     }
   });
 
-  const show = () => {
+  const show = (delay = props.delay ?? 300) => {
     if (timeout) clearTimeout(timeout);
-    const delay = props.delay ?? 300;
     if (delay <= 0) {
       setVisible(true);
       return;
@@ -101,9 +102,12 @@ export function Tooltip(props: TooltipProps) {
     <div
       ref={triggerRef}
       class={cn('relative inline-block', props.triggerClass)}
-      onMouseEnter={show}
+      onMouseEnter={event => { if (props.keyboardFocusDelay === undefined || !event.buttons) show(); }}
       onMouseLeave={hide}
-      onFocusIn={show}
+      onFocusIn={event => {
+        if (props.keyboardFocusDelay === undefined) show();
+        else if (event.target instanceof Element && event.target.matches(':focus-visible')) show(props.keyboardFocusDelay);
+      }}
       onFocusOut={hide}
       onPointerDown={hide}
     >

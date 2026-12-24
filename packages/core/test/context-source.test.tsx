@@ -10,6 +10,33 @@ function surface() {
   return element;
 }
 describe('context source ownership', () => {
+  it('selects a page without measuring or serializing selection and preserves nested ownership', () => {
+    const registry = createContextSourceRegistry(document);
+    const page = surface();
+    const nested = surface();
+    page.append(nested);
+    const read = vi.fn(() => 'page');
+    registry.register({ id: 'page', element: page, read });
+    registry.register({ id: 'nested', element: nested, read: () => 'child' });
+    nested.focus();
+    const rect = vi.spyOn(nested, 'getBoundingClientRect');
+    const selection = vi.spyOn(document, 'getSelection');
+    try {
+      registry.activatePage('page');
+      expect(rect).not.toHaveBeenCalled();
+      expect(selection).not.toHaveBeenCalled();
+      expect(read).not.toHaveBeenCalled();
+      expect(registry.capture()?.id).toBe('nested');
+      nested.setAttribute('inert', '');
+      selection.mockClear();
+      registry.activatePage('page');
+      expect(selection).not.toHaveBeenCalled();
+      expect(registry.capture()?.id).toBe('page');
+    } finally {
+      vi.restoreAllMocks();
+      registry.dispose();
+    }
+  });
   it('keeps the exact instance across menu focus and reads only on capture', () => {
     const registry = createContextSourceRegistry(document);
     const first = surface();

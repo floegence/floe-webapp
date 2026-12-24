@@ -142,6 +142,43 @@ try {
   assert.equal(await draft.inputValue(), 'Retained draft');
   assert.equal(await page.locator('canvas').evaluate((el) => el.getBoundingClientRect().width <= window.innerWidth), true);
   await switchTo('Files');
+  // The opt-in path joins a live retained page to the intent frame. Register
+  // the sampling callback in the bubble phase after the delegated click handler.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(url + '?retained');
+  await page.locator('[data-file-browser-item-id]').first().waitFor();
+  await page.evaluate(() => {
+    window.firstFrames = [];
+    window.addEventListener('click', event => {
+      const id = event.target.closest('button[data-floe-bar-key]')?.dataset.floeBarKey;
+      if (!id) return;
+      requestAnimationFrame(() => {
+        const current = document.querySelector('[data-floe-keep-alive-view]:not([aria-hidden])');
+        const button = document.querySelector('button[data-floe-bar-key][aria-pressed=true]');
+        window.firstFrames.push([id, button?.dataset.floeBarKey, current?.dataset.floeKeepAliveView]);
+      });
+    });
+  });
+  await switchTo('Canvas');
+  await draft.fill('Keep the warm draft');
+  await switchTo('Files');
+  await switchTo('Canvas');
+  assert.deepEqual(await page.evaluate(() => window.firstFrames), [
+    ['canvas', 'canvas', 'files'], ['files', 'files', 'files'], ['canvas', 'canvas', 'canvas'],
+  ]);
+  assert.equal(await draft.inputValue(), 'Keep the warm draft');
+  await page.mouse.move(700, 650);
+  const filesButton = page.getByRole('button', { name: 'Files', exact: true });
+  await filesButton.click();
+  await page.waitForTimeout(350);
+  assert.equal(await page.getByRole('tooltip', { name: 'Files' }).count(), 0, 'press cancels hover and pointer focus must not reopen it');
+  await page.keyboard.press('Tab');
+  await page.getByRole('tooltip', { name: 'Canvas' }).waitFor();
+  await page.keyboard.press('Enter');
+  await page.locator('[data-floe-keep-alive-view="canvas"]:not([aria-hidden])').waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await switchTo('Files');
+  assert.equal(await page.evaluate(() => window.navigationSamples.at(-1).frames[0].displayed), false, 'mobile selection keeps its intent frame');
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ checks: 'grid/list scroll, DOM identity, canvas pixels, cold loading, latest selection, resize, keyboard, reduced motion', warmSwitches: evidence.samples.length, intentP95Ms: p95(intent), contentP95Ms: p95(content), contentMaxMs: Math.max(...content), frameGapMaxMs: Math.max(...frameGaps), longTasks: evidence.longTasks.length }, null, 2));
 } finally {

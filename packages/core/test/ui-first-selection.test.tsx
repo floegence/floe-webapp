@@ -1,8 +1,75 @@
-import { createRoot, createSignal } from 'solid-js';
+import { createRoot, createSignal, untrack } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
 import { createUIFirstSelection, type UIFirstSelectionPhase } from '../src/utils/uiFirstSelection';
 
 describe('createUIFirstSelection', () => {
+  it('commits only the last reusable target before paint and reports both presentations afterwards', () => {
+    const frames: FrameRequestCallback[] = [];
+    const painted: VoidFunction[] = [];
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => frames.push(callback));
+    try {
+      createRoot((dispose) => {
+        const [value, setValue] = createSignal('home');
+        const phases: string[] = [];
+        const commit = vi.fn((id: string) => { setValue(id); });
+        const selection = createUIFirstSelection({
+          committed: value, commit,
+          commitBeforePaint: id => id !== 'cold',
+          scheduleAfterPaint: callback => painted.push(callback),
+          onEvent: e => phases.push(e.phase),
+        });
+        selection.request('cold');
+        selection.request('b');
+        selection.request('home');
+        frames.splice(0).forEach(frame => frame(0));
+        painted.splice(0).forEach(callback => callback());
+        expect(commit).not.toHaveBeenCalled();
+        selection.request('b');
+        selection.request('c');
+        expect(untrack(value)).toBe('home');
+        frames.splice(0).forEach(frame => frame(0));
+        expect(untrack(value)).toBe('c');
+        expect(commit).toHaveBeenCalledTimes(1);
+        expect(phases.slice(-3)).toEqual(['requested', 'commit_started', 'committed']);
+        expect(phases).not.toContain('intent_presented');
+        painted.splice(0).forEach(callback => callback());
+        expect(phases.slice(-2)).toEqual(['intent_presented', 'content_presented']);
+        selection.request('b');
+        dispose();
+        frames.splice(0).forEach(frame => frame(0));
+        expect(commit).toHaveBeenCalledTimes(1);
+      });
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it('rejects evicted views and reentrant requests supersede queued commits', () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => frames.push(callback));
+    try {
+      createRoot((dispose) => {
+        const [value, setValue] = createSignal('home');
+        const live = new Set(['a', 'b', 'c']);
+        const commit = vi.fn((id: string) => { setValue(id); });
+        const selection = createUIFirstSelection({
+          committed: value, commit, commitBeforePaint: id => live.has(id),
+          onEvent: event => {
+            if (event.value === 'b' && event.phase === 'commit_started') selection.request('c');
+          },
+        });
+        selection.request('a');
+        live.delete('a');
+        frames.shift()?.(0);
+        expect(selection.visual()).toBe('home');
+        expect(selection.pending()).toBe(false);
+        selection.request('b');
+        frames.shift()?.(1);
+        frames.shift()?.(2);
+        expect(commit.mock.calls.map(args => args[0])).toEqual(['c']);
+        dispose();
+      });
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it('presents intent before committing and content presentation', () => {
     const scheduled: Array<() => void> = [];
     const phases: UIFirstSelectionPhase[] = [];

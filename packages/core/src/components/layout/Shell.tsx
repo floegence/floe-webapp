@@ -1,4 +1,5 @@
 import { Show, For, batch, createEffect, createMemo, createSignal, onCleanup, onMount, type JSX } from 'solid-js';
+import { ActivityRetentionContext } from '../../context/ActivityRetentionContext';
 import { observeViewport } from '../../viewport';
 import { Dynamic } from 'solid-js/web';
 import { useLayout } from '../../context/LayoutContext';
@@ -77,8 +78,8 @@ export interface ShellProps {
   /** Hide navigation only while a focused editor is occluded by the soft keyboard. */
   hideMobileNavigationWhenKeyboardOpen?: boolean;
   sidebarContent?: (activeTab: string) => JSX.Element;
-  /** Defer user-requested Activity content commits until the selected control has painted. */
-  activitySelectionMode?: 'sync' | 'ui-first';
+  /** UI-first defers the commit. Retained-first joins warm desktop views to the intent frame. */
+  activitySelectionMode?: 'sync' | 'ui-first' | 'retained-first';
   onActivitySelectionEvent?: (event: UIFirstSelectionEvent<string, ActivitySelectionMetadata>) => void;
   resolveSidebarVisibilityMotion?: (args: {
     currentActiveId: string;
@@ -167,8 +168,13 @@ export function Shell(props: ShellProps) {
       setDesktopSidebarOpen(!fullScreen);
     } else layout.setSidebarActiveTab(id, { openSidebar, visibilityMotion });
   };
+  const retained = new Set<(id: string) => boolean>();
+  const usesSelection = () => props.activitySelectionMode === 'ui-first' || props.activitySelectionMode === 'retained-first';
+  const canReuse = (id: string) => props.activitySelectionMode === 'retained-first'
+    && !isMobile() && retained.size === 1 && [...retained][0](id);
   const activitySelection = createUIFirstSelection<string, ActivitySelectionMetadata>({
     committed: layout.sidebarActiveTab,
+    commitBeforePaint: (id, metadata) => metadata?.source === 'activity-bar' && canReuse(id),
     commit: (id, metadata) => {
       batch(() => {
         setSidebarActiveTab(id, metadata?.opts);
@@ -180,12 +186,12 @@ export function Shell(props: ShellProps) {
     onEvent: (event) => props.onActivitySelectionEvent?.(event),
   });
   const activityVisualActiveId = () => (
-    props.activitySelectionMode === 'ui-first'
+    usesSelection()
       ? activitySelection.visual()
       : layout.sidebarActiveTab()
   );
   const requestSidebarActiveTab = (id: string, opts?: { openSidebar?: boolean }) => {
-    if (props.activitySelectionMode === 'ui-first') {
+    if (usesSelection()) {
       activitySelection.request(id, { source: 'activity-bar', opts });
       return;
     }
@@ -327,7 +333,7 @@ export function Shell(props: ShellProps) {
     });
 
     if (layout.sidebarActiveTab() !== nextActiveId) {
-      if (props.activitySelectionMode === 'ui-first') {
+      if (usesSelection()) {
         activitySelection.request(nextActiveId, {
           source: 'mobile-tab-bar',
           mobileSidebarOpen: nextMobileSidebarOpen,
@@ -565,7 +571,9 @@ export function Shell(props: ShellProps) {
             aria-label={accessibility().mainLabel}
             tabIndex={-1}
           >
-            {props.children}
+            <ActivityRetentionContext.Provider value={retained}>
+              {props.children}
+            </ActivityRetentionContext.Provider>
           </main>
 
           {/* Terminal panel (desktop only) */}
