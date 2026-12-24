@@ -39,6 +39,16 @@ describe('Porcelain Light reading and interaction palette', () => {
     }
   });
 
+  it('uses a light text highlight distinct from graphite primary actions', () => {
+    const tokens = preset.semanticTokens!;
+    const fill = tokens['--selection-bg']!;
+    expect(tokens['--primary']).toBe('#343434');
+    expect(tokens['--primary-foreground']).toBe('#FFFFFF');
+    expect(contrast(fill, tokens['--background']!)).toBeGreaterThanOrEqual(1.5);
+    expect(contrast(fill, tokens['--background']!)).toBeLessThan(2);
+    expect(contrast(fill, tokens['--selection-fg']!)).toBeGreaterThanOrEqual(7);
+  });
+
   it('keeps syntax legible in inactive selections and search results', () => {
     const editor = preset.monaco!.light!;
     expect(editor.rules.some(rule => rule.token === 'attribute.name')).toBe(true);

@@ -504,8 +504,8 @@ export const builtInShellThemePresets = [
     navigation: { rail: '#F4F3F1', ink: '#343434', surface: '#F1F1F0' },
     terminalBackground: '#202A37',
     terminalForeground: '#EBEBEB',
-    selectionBackground: '#343434',
-    selectionForeground: '#FFFFFF',
+    selectionBackground: '#B1D2F8',
+    selectionForeground: '#191918',
     chart: ['#40404A', '#22796F', '#AD5F22', '#AB4265', '#4369B7'],
     semanticTokens: {
       '--accent-foreground': '#353535',
