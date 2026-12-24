@@ -101,11 +101,11 @@ export function createBarReorder(options: {
       const owner = event.currentTarget as HTMLElement;
       const startY = event.clientY;
       const rail = options.container();
-      const measureDrag = () => {
+      const measureDrag = (ownerRect: DOMRect) => {
         const transform = getComputedStyle(owner).transform;
         const initial = typeof DOMMatrix === 'function' ? new DOMMatrix(transform === 'none' ? undefined : transform) : undefined;
         return {
-          ownerRect: owner.getBoundingClientRect(), initialY: initial?.m42 ?? 0,
+          ownerRect, initialY: initial?.m42 ?? 0,
           slots: measureBarSlots(options.elements, 'y'), startScroll: rail?.scrollTop ?? 0,
         };
       };
@@ -114,11 +114,13 @@ export function createBarReorder(options: {
       let scrollFrame = 0;
       const update = (x: number, y: number) => {
         pointerX = x; pointerY = y;
-        // Only movement along the rail can start a drag. Once started, returning
-        // to the original slot must not turn the gesture back into a click.
+        // A fast click can travel across the glyph while staying in one row.
+        // Once the pointer drags past that row, returning cannot reactivate it.
         if (!drag) {
           if (Math.abs(y - startY) < RAIL_DRAG_THRESHOLD_PX) return;
-          drag = measureDrag();
+          const bounds = owner.getBoundingClientRect();
+          if (y >= bounds.top && y < bounds.bottom) return;
+          drag = measureDrag(bounds);
           setDragging(key);
           scrollFrame = requestAnimationFrame(scroll);
         }

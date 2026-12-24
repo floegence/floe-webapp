@@ -79,12 +79,15 @@ try {
       root.dataset.floeShellTheme = `porcelain-${mode}`;
     }, theme);
     const rail = page.locator('nav'), dock = page.locator('.workbench-dock');
-    const press = await rail.locator('[data-floe-bar-key="terminal"]').boundingBox();
+    const terminal = rail.locator('[data-floe-bar-key="terminal"]');
+    const press = await terminal.boundingBox();
     const x = press.x + press.width / 2, y = press.y + press.height / 2;
-    for (const [dx, dy] of [[3, 4], [-12, 1], [0, -7]]) {
-      await page.mouse.move(x, y);
+    for (const [dx, dy, start = 0] of [[3, 4], [-12, 1], [0, -7], [0, 12, -6], [1, -24, 12], [0, 32, -16]]) {
+      await page.mouse.move(x, y + start);
       await page.mouse.down();
-      await page.mouse.move(x + dx, y + dy);
+      await page.mouse.move(x + dx, y + start + dy);
+      assert.equal((await terminal.boundingBox()).y, press.y,
+        'The pressed row must stay still during a click');
       await page.mouse.up();
       assert.equal(await page.locator('[data-active]').textContent(), 'terminal',
         `Movement (${dx}, ${dy}) within the button must preserve the click`);
@@ -98,7 +101,7 @@ try {
     assert.deepEqual(await keys(rail), ['files', 'terminal', 'plugins']);
     await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(x, y + 8);
+    await page.mouse.move(x, press.y + press.height + 1);
     await page.mouse.move(x, y);
     await page.mouse.up();
     assert.equal(await page.locator('[data-active]').textContent(), 'files', 'A drag back to its start must not activate');
@@ -113,7 +116,7 @@ try {
     await page.mouse.move(movingStart.x + movingStart.width / 2, movingStart.y + movingStart.height / 2);
     await page.mouse.down();
     let neighborAnimations;
-    for (const delta of [8, 60, 64, 68, 80, 72, 65, 7]) {
+    for (const delta of [movingStart.height / 2 + 1, 60, 64, 68, 80, 72, 65, 7]) {
       await page.mouse.move(movingStart.x + movingStart.width / 2, movingStart.y + movingStart.height / 2 + delta);
       const live = await moving.boundingBox();
       assert.equal(await moving.evaluate(element => getComputedStyle(element).zIndex), '1', 'The dragged icon stays above crossing neighbors');

@@ -76,6 +76,33 @@ describe('ActivityBar disclosure trigger context', () => {
     expect(reorder).not.toHaveBeenCalled();
   });
 
+  it('preserves rapid travel inside the pressed slot until the pointer crosses its vertical edge', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const activate = vi.fn(), reorder = vi.fn();
+    const Icon = () => <svg />;
+    disposers.push(render(() => <ActivityBar activeId="files" onActiveChange={activate} onReorder={reorder}
+      items={['files', 'terminal'].map(id => ({ id, label: id, icon: Icon }))} />, host));
+    const button = host.querySelector<HTMLButtonElement>('[data-floe-bar-key="terminal"]')!;
+    button.getBoundingClientRect = () => new DOMRect(0, 40, 40, 40);
+    const press = (start: number, end: number, ...moves: number[]) => {
+      const point = { bubbles: true, clientX: 20 };
+      button.dispatchEvent(new MouseEvent('pointerdown', { ...point, clientY: start, buttons: 1 }));
+      for (const clientY of moves) button.dispatchEvent(new MouseEvent('pointermove', { ...point, clientY, buttons: 1 }));
+      button.dispatchEvent(new MouseEvent('pointerup', { ...point, clientY: end }));
+      button.dispatchEvent(new MouseEvent('click', { ...point, clientY: end, detail: 1 }));
+    };
+    press(44, 76, 57, 72);
+    press(76, 40); // Fast release without an intervening move.
+    press(60, 59, 71, 48);
+    expect(activate).toHaveBeenCalledTimes(3);
+    press(60, 60, 80); // Drag out and back.
+    press(60, 60, 39);
+    press(78, 81); // Released over a different row, below the drag minimum.
+    expect(activate).toHaveBeenCalledTimes(3);
+    expect(reorder).not.toHaveBeenCalled();
+  });
+
   it('reorders by keyboard without navigating, replacing buttons or touching fixed entries', () => {
     const host = document.createElement('div'); document.body.append(host);
     const [ids, setIDs] = createSignal(['files', 'terminal', 'plugins']);
