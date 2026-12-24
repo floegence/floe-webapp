@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.110.5
+
+- Porcelain Light now highlights selected text in soft blue with dark lettering. Primary actions keep their graphite fill.
+
 ## 0.110.4
 
 - Rapid clicks within a single Activity Bar button now activate it even when the pointer travels across the icon. Reordering starts only after vertical movement leaves the pressed row and meets the minimum drag distance.
