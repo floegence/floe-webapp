@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.110.4
+
+- Rapid clicks within a single Activity Bar button now activate it even when the pointer travels across the icon. Reordering starts only after vertical movement leaves the pressed row and meets the minimum drag distance.
+
 ## 0.110.3
 
 - Activity Bar clicks tolerate horizontal drift and small vertical movements. Dragging starts after 8 CSS pixels of vertical travel. Label and badge updates preserve a pending click.
