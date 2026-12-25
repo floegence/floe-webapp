@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.110.7
+
+- Activity Bar buttons show an immediate press state and select without a background fade. Hover keeps its soft transition. Canceled presses and drags leave the active page unchanged.
+- File icons omit unused gradients at each display size while keeping the original artwork and colors.
+
 ## 0.110.6
 
 - Shell can present retained desktop Activity pages with their selection. Cold and mobile navigation keep the previous ordering. Rail labels wait for hover and open immediately on keyboard focus.
