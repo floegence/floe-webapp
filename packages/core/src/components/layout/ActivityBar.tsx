@@ -124,10 +124,9 @@ export function ActivityBar(props: ActivityBarProps) {
               isActive={activeId() === id}
               onClick={event => { if (!reorder.consumeClick(event)) handleItemClick(item()); }}
               elementRef={element => { if (element) elements.set(id, element); else elements.delete(id); }}
-              onPointerDown={event => reorder.begin(id, event)}
+              gesture={reorder}
               onReorderKey={event => reorder.keyDown(id, event)}
               reorderable={Boolean(props.onReorder) && item().reorderable !== false}
-              dragging={reorder.dragging() === id}
               dropEdge={reorder.position()?.key === id ? reorder.position()?.edge : undefined}
             />;
           }}
@@ -142,7 +141,8 @@ export function ActivityBar(props: ActivityBarProps) {
               <ActivityBarButton
                 item={item}
                 isActive={activeId() === item.id}
-                onClick={() => handleItemClick(item)}
+                gesture={reorder}
+                onClick={event => { if (!reorder.consumeClick(event)) handleItemClick(item); }}
               />
             )}
           </For>
@@ -157,10 +157,9 @@ interface ActivityBarButtonProps {
   isActive: boolean;
   onClick: (event: MouseEvent) => void;
   elementRef?: (element: HTMLButtonElement | null) => void;
-  onPointerDown?: (event: PointerEvent) => void;
+  gesture: ReturnType<typeof createBarReorder>;
   onReorderKey?: (event: KeyboardEvent) => void;
   reorderable?: boolean;
-  dragging?: boolean;
   dropEdge?: 'before' | 'after';
 }
 
@@ -177,10 +176,14 @@ function ActivityBarButton(props: ActivityBarButtonProps) {
   let releaseButtonRef: (() => void) | undefined;
   onMount(() => {
     const bind = props.item.buttonRef;
-    bind?.(buttonRef ?? null); props.elementRef?.(buttonRef ?? null);
-    releaseButtonRef = () => { bind?.(null); props.elementRef?.(null); };
+    const elementRef = props.elementRef;
+    bind?.(buttonRef ?? null); elementRef?.(buttonRef ?? null);
+    releaseButtonRef = () => { bind?.(null); elementRef?.(null); };
   });
-  onCleanup(() => releaseButtonRef?.());
+  onCleanup(() => {
+    if (buttonRef) props.gesture.release(buttonRef);
+    releaseButtonRef?.();
+  });
 
   const handleContextMenu: JSX.EventHandler<HTMLButtonElement, MouseEvent> = (event) => {
     if (!props.item.onContextMenu) return;
@@ -220,7 +223,8 @@ function ActivityBarButton(props: ActivityBarButtonProps) {
         style={{ 'touch-action': props.reorderable ? 'none' : undefined,
           // Inner ink/plate own hover motion; the outer slot has one transform owner.
           transition: 'none' }}
-        onPointerDown={event => props.onPointerDown?.(event)}
+        onPointerDown={event => props.gesture.begin(props.item.id, event, !!props.reorderable)}
+        onBlur={event => props.gesture.release(event.currentTarget)}
         onDragStart={event => event.preventDefault()}
         class={cn(
           'group/activity-item relative w-full shrink-0 aspect-square flex items-center justify-center cursor-pointer',
@@ -237,18 +241,17 @@ function ActivityBarButton(props: ActivityBarButtonProps) {
         aria-controls={props.item.ariaControls}
         aria-haspopup={props.item.ariaHasPopup ?? (props.item.onContextMenu ? 'menu' : undefined)}
       >
-        {/* The plate is the language's state layer, painted on the element itself.
-            Hovering fades ink in; the active item holds a permanent tint. Animating
-            `background-color` (not element opacity) keeps the icon at full contrast
-            throughout, so hovering never dims or restyles the glyph. */}
+        {/* Only the hover layer fades. Selection and press must appear and clear
+            on the first frame without compositing two state colors. */}
         <span
           aria-hidden="true"
           class={cn(
             'absolute inset-1.5 rounded-group',
-            'transition-colors duration-[var(--floe-duration-fast)] ease-[var(--floe-ease-out)]',
             visuallyActive()
               ? 'bg-[var(--floe-state-selected-strong)]'
-              : 'bg-transparent group-hover/activity-item:bg-[var(--floe-state-hover)]'
+              : props.gesture.pressed() === props.item.id
+                ? 'bg-[var(--floe-state-press)]'
+                : 'before:absolute before:inset-0 before:rounded-[inherit] before:transition-colors before:duration-[var(--floe-duration-fast)] before:ease-[var(--floe-ease-out)] motion-reduce:before:transition-none group-hover/activity-item:before:bg-[var(--floe-state-hover)]'
           )}
         />
 

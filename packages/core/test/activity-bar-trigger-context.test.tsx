@@ -51,6 +51,36 @@ describe('ActivityBar disclosure trigger context', () => {
     await vi.waitFor(() => expect(hint()?.textContent).toBe('Files'));
   });
 
+  it.each([true, false])('clears feedback on interruption and disposal (sortable %s)', sortable => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const change = vi.fn();
+    const items = [{ id: 'terminal', label: 'Terminal', icon: () => <svg /> }];
+    const [shown, setShown] = createSignal(true);
+    const reorder = vi.fn();
+    disposers.push(render(() => <ActivityBar activeId="files" onActiveChange={change}
+      onReorder={sortable ? reorder : undefined} items={sortable && shown() ? items : []}
+      bottomItems={!sortable && shown() ? items : []} />, host));
+    const button = () => host.querySelector('button')!;
+    const pressed = () => button().querySelector('span')!.className.includes('--floe-state-press');
+    const down = () => button().dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, buttons: 1 }));
+    button().dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, buttons: 2, button: 2 }));
+    expect(pressed()).toBe(false);
+    down();
+    expect(pressed()).toBe(true);
+    window.dispatchEvent(new Event('blur'));
+    expect(pressed()).toBe(false);
+    down();
+    document.dispatchEvent(new MouseEvent('pointercancel', { bubbles: true }));
+    expect(pressed()).toBe(false);
+    down();
+    setShown(false);
+    setShown(true);
+    expect(pressed()).toBe(false);
+    expect(change).not.toHaveBeenCalled();
+    expect(reorder).not.toHaveBeenCalled();
+  });
+
   it('keeps a press across label updates but cancels it when the order changes', () => {
     const host = document.createElement('div');
     document.body.append(host);

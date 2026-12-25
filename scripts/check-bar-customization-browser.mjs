@@ -82,6 +82,52 @@ try {
     const terminal = rail.locator('[data-floe-bar-key="terminal"]');
     const press = await terminal.boundingBox();
     const x = press.x + press.width / 2, y = press.y + press.height / 2;
+    // Check the state layer on the very next frame, without waiting for a fade.
+    const plate = button => button.evaluate(el => new Promise(resolve => requestAnimationFrame(() => {
+      const sample = document.createElement('span');
+      el.append(sample);
+      const token = name => {
+        sample.style.backgroundColor = 'var(--floe-state-' + name + ')';
+        return getComputedStyle(sample).backgroundColor;
+      };
+      const color = getComputedStyle(el.querySelector('span')).backgroundColor;
+      resolve({ pressed: color === token('press'), selected: color === token('selected-strong'), active: el.ariaPressed });
+      sample.remove();
+    })));
+    const files = rail.locator('[data-floe-bar-key="files"]');
+    const idle = { pressed: false, selected: false, active: 'false' };
+    const selected = { ...idle, selected: true, active: 'true' };
+    const neighbor = await files.boundingBox();
+    await page.mouse.move(x, y);
+    await page.waitForFunction(() => {
+      const plate = document.querySelector('nav [data-floe-bar-key="terminal"] span');
+      const hover = getComputedStyle(plate, '::before');
+      return hover.content !== 'none' && hover.backgroundColor !== 'rgba(0, 0, 0, 0)';
+    }, undefined, { timeout: 2500 });
+    await page.mouse.down();
+    assert.deepEqual(await plate(terminal), { ...idle, pressed: true });
+    assert.deepEqual(await plate(files), selected);
+    assert.deepEqual(await files.boundingBox(), neighbor);
+    await page.mouse.up();
+    assert.deepEqual(await plate(terminal), selected);
+    assert.deepEqual(await plate(files), idle);
+    await files.press('Enter');
+    assert.deepEqual(await plate(files), selected);
+    assert.deepEqual(await plate(terminal), idle);
+    await page.mouse.move(x, y); await page.mouse.down();
+    await page.mouse.move(x + press.width, y);
+    assert.deepEqual(await plate(terminal), idle);
+    await page.mouse.move(x, y);
+    assert.deepEqual(await plate(terminal), { ...idle, pressed: true });
+    await page.keyboard.press('Escape');
+    assert.deepEqual(await plate(terminal), idle);
+    await page.mouse.up();
+    await page.mouse.move(x, y); await page.mouse.down();
+    await page.mouse.move(x, y + press.height);
+    assert.deepEqual(await plate(terminal), idle);
+    await page.keyboard.press('Escape'); await page.mouse.up();
+    await terminal.evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished.catch(() => undefined))); });
+    assert.deepEqual(await plate(files), selected);
     for (const [dx, dy, start = 0] of [[3, 4], [-12, 1], [0, -7], [0, 12, -6], [1, -24, 12], [0, 32, -16]]) {
       await page.mouse.move(x, y + start);
       await page.mouse.down();

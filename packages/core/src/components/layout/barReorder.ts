@@ -63,10 +63,12 @@ export function createBarReorder(options: {
 }) {
   // Refreshing labels or badges must not cancel a press on the same keyed button.
   const keys = createMemo(options.keys, undefined, { equals: sameBarOrder });
+  const [pressed, setPressed] = createSignal<string>();
   const [dragging, setDragging] = createSignal<string>();
   const [position, setPosition] = createSignal<BarDropPosition | undefined>(undefined, { equals: sameBarDropPosition });
   const [translation, setTranslation] = createSignal<BarDragTranslation>();
   let session: PointerSessionController | undefined;
+  let pressOwner: HTMLElement | undefined;
   let suppressClick = false;
   const cancel = (event: KeyboardEvent) => {
     if (event.key !== 'Escape' || !session) return;
@@ -82,7 +84,7 @@ export function createBarReorder(options: {
     options.elements.get(key)?.focus({ preventScroll: true });
   };
   return {
-    dragging, position, translation,
+    pressed, dragging, position, translation,
     keyDown(key: string, event: KeyboardEvent) {
       if (!options.onReorder()) return;
       const order = keyboardBarOrder(keys(), key, event, 'y');
@@ -93,12 +95,39 @@ export function createBarReorder(options: {
       suppressClick = false;
       return suppressed;
     },
-    begin(key: string, event: PointerEvent) {
-      if (event.button !== 0) return;
-      suppressClick = false;
-      if (!options.onReorder() || !keys().includes(key)) return;
+    release(owner: HTMLElement) {
+      if (pressOwner === owner) session?.stop({ commit: false });
+    },
+    begin(key: string, event: PointerEvent, reorderable: boolean) {
+      if (event.button !== 0 || event.isPrimary === false) return;
       session?.stop({ commit: false });
+      suppressClick = false;
       const owner = event.currentTarget as HTMLElement;
+      pressOwner = owner;
+      setPressed(key);
+      const finish = () => {
+        session = undefined;
+        pressOwner = undefined;
+        owner.ownerDocument.removeEventListener('keydown', cancel, true);
+        setPressed(undefined);
+      };
+      const inside = (x: number, y: number) => {
+        const rect = owner.getBoundingClientRect();
+        return x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom;
+      };
+      // Fixed buttons keep native click targeting. Only a sortable rail captures the pointer.
+      owner.ownerDocument.addEventListener('keydown', cancel, true);
+      if (!reorderable) {
+        session = startPointerSession({
+          pointerEvent: event, ownerDocument: owner.ownerDocument,
+          onMove: point => setPressed(inside(point.clientX, point.clientY) ? key : undefined),
+          onEnd: ({ reason }) => {
+            finish();
+            suppressClick = reason !== 'pointer_up' && reason !== 'buttons_released';
+          },
+        });
+        return;
+      }
       const startY = event.clientY;
       const rail = options.container();
       const measureDrag = (ownerRect: DOMRect) => {
@@ -145,23 +174,20 @@ export function createBarReorder(options: {
         }
         scrollFrame = requestAnimationFrame(scroll);
       };
-      owner.ownerDocument.addEventListener('keydown', cancel, true);
       session = startPointerSession({ pointerEvent: event, captureEl: owner,
-        onMove: point => update(point.clientX, point.clientY),
+        onMove: point => {
+          update(point.clientX, point.clientY);
+          setPressed(!drag && inside(point.clientX, point.clientY) ? key : undefined);
+        },
         onEnd: ({ commit: accepted, snapshot, reason }) => {
           accepted &&= reason === 'pointer_up' || reason === 'buttons_released';
           if (accepted) update(snapshot.latestClientX, snapshot.latestClientY);
           const proposal = position();
           cancelAnimationFrame(scrollFrame);
-          session = undefined;
-          owner.ownerDocument.removeEventListener('keydown', cancel, true);
+          finish();
           setDragging(undefined); setTranslation(undefined); setPosition(undefined);
           // Capture also delivers clicks when the pointer was released outside.
-          suppressClick = !accepted || Boolean(drag);
-          if (!suppressClick) {
-            const rect = owner.getBoundingClientRect();
-            suppressClick = pointerX < rect.left || pointerX >= rect.right || pointerY < rect.top || pointerY >= rect.bottom;
-          }
+          suppressClick = !accepted || Boolean(drag) || !inside(pointerX, pointerY);
           if (accepted && proposal && !sameBarOrder(keys(), proposal.order)) commit(key, proposal.order);
         },
       });
