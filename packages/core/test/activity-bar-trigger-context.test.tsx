@@ -81,6 +81,26 @@ describe('ActivityBar disclosure trigger context', () => {
     expect(reorder).not.toHaveBeenCalled();
   });
 
+  it.each([true, false])('keeps a fixed button press when other keys change (bottom %s)', bottom => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const [more, setMore] = createSignal(false);
+    const item = (id: string) => ({ id, label: id, icon: () => <svg /> });
+    const fixed = item('terminal');
+    const extras = [item('files'), item('plugins')];
+    const change = vi.fn();
+    disposers.push(render(() => <ActivityBar activeId="files" onActiveChange={change}
+      items={[...(bottom ? [] : [fixed]), ...extras.slice(0, more() ? 2 : 1)]}
+      onReorder={bottom ? vi.fn() : undefined} bottomItems={bottom ? [fixed] : []} />, host));
+    const button = host.querySelector<HTMLButtonElement>('[aria-label="terminal"]')!;
+    button.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, buttons: 1 }));
+    setMore(true);
+    expect(host.querySelector('[aria-label="terminal"]')).toBe(button);
+    button.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    expect(change).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps a press across label updates but cancels it when the order changes', () => {
     const host = document.createElement('div');
     document.body.append(host);

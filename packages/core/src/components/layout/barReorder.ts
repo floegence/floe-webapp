@@ -68,7 +68,7 @@ export function createBarReorder(options: {
   const [position, setPosition] = createSignal<BarDropPosition | undefined>(undefined, { equals: sameBarDropPosition });
   const [translation, setTranslation] = createSignal<BarDragTranslation>();
   let session: PointerSessionController | undefined;
-  let pressOwner: HTMLElement | undefined;
+  let press: { owner: HTMLElement; reorderable: boolean } | undefined;
   let suppressClick = false;
   const cancel = (event: KeyboardEvent) => {
     if (event.key !== 'Escape' || !session) return;
@@ -76,7 +76,8 @@ export function createBarReorder(options: {
   };
   createEffect(() => {
     keys(); options.onReorder();
-    session?.stop({ commit: false });
+    // Fixed controls retain native targeting across unrelated rail updates.
+    if (press?.reorderable) session?.stop({ commit: false });
   });
   onCleanup(() => session?.stop({ commit: false }));
   const commit = (key: string, order: string[]) => {
@@ -96,18 +97,18 @@ export function createBarReorder(options: {
       return suppressed;
     },
     release(owner: HTMLElement) {
-      if (pressOwner === owner) session?.stop({ commit: false });
+      if (press?.owner === owner) session?.stop({ commit: false });
     },
     begin(key: string, event: PointerEvent, reorderable: boolean) {
       if (event.button !== 0 || event.isPrimary === false) return;
       session?.stop({ commit: false });
       suppressClick = false;
       const owner = event.currentTarget as HTMLElement;
-      pressOwner = owner;
+      press = { owner, reorderable };
       setPressed(key);
       const finish = () => {
         session = undefined;
-        pressOwner = undefined;
+        press = undefined;
         owner.ownerDocument.removeEventListener('keydown', cancel, true);
         setPressed(undefined);
       };
