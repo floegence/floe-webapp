@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.110.8
+
+- Activity Bar clicks survive a focus transfer from a previously opened page while preserving cancellation on window blur, capture loss and drag.
+
 ## 0.110.7
 
 - Activity Bar buttons show an immediate press state and select without a background fade. Hover keeps its soft transition. Canceled presses and drags leave the active page unchanged.
