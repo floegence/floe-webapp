@@ -98,6 +98,25 @@ describe('ActivityBar disclosure trigger context', () => {
     expect(change).toHaveBeenCalledTimes(1);
   });
 
+  it.each([true, false])('clears feedback but keeps a click across a page focus transfer (sortable %s)', sortable => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const change = vi.fn();
+    const items = [{ id: 'terminal', label: 'Terminal', icon: () => <svg /> }];
+    disposers.push(render(() => <ActivityBar activeId="files" onActiveChange={change}
+      onReorder={sortable ? vi.fn() : undefined} items={items} />, host));
+    const button = host.querySelector('button')!;
+    button.getBoundingClientRect = () => new DOMRect(0, 0, 48, 48);
+    const point = { bubbles: true, clientX: 24, clientY: 24 };
+    button.dispatchEvent(new MouseEvent('pointerdown', { ...point, buttons: 1 }));
+    button.dispatchEvent(new FocusEvent('blur', { relatedTarget: document.createElement('input') }));
+    expect(button.querySelector('span')!.className).not.toContain('--floe-state-press');
+    expect(change).not.toHaveBeenCalled();
+    button.dispatchEvent(new MouseEvent('pointerup', point));
+    button.dispatchEvent(new MouseEvent('click', { ...point, detail: 1 }));
+    expect(change).toHaveBeenCalledTimes(1);
+  });
+
   it.each([true, false])('keeps a fixed button press when other keys change (bottom %s)', bottom => {
     const host = document.createElement('div');
     document.body.append(host);

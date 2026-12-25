@@ -96,6 +96,9 @@ export function createBarReorder(options: {
       suppressClick = false;
       return suppressed;
     },
+    clearFeedback(owner: HTMLElement) {
+      if (press?.owner === owner) setPressed(undefined);
+    },
     release(owner: HTMLElement) {
       if (press?.owner === owner) session?.stop({ commit: false });
     },

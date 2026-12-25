@@ -114,6 +114,15 @@ try {
     await files.press('Enter');
     assert.deepEqual(await plate(files), selected);
     assert.deepEqual(await plate(terminal), idle);
+    // A previously activated page can focus its input one frame later,
+    // while the next rail button is already down.
+    await page.mouse.move(x, y); await page.mouse.down();
+    await terminal.focus();
+    await files.focus();
+    assert.deepEqual(await plate(terminal), idle);
+    await page.mouse.up();
+    assert.deepEqual(await plate(terminal), selected);
+    await files.press('Enter');
     await page.mouse.move(x, y); await page.mouse.down();
     await page.mouse.move(x + press.width, y);
     assert.deepEqual(await plate(terminal), idle);

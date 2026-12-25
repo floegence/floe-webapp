@@ -225,9 +225,9 @@ function ActivityBarButton(props: ActivityBarButtonProps) {
           transition: 'none' }}
         onPointerDown={event => props.gesture.begin(props.item.id, event, !!props.reorderable)}
         onBlur={event => {
-          // WebKit unfocuses the pressed button on mousedown. A focus transfer
-          // interrupts the gesture. The pointer session owns window blur.
-          if (event.relatedTarget) props.gesture.release(event.currentTarget);
+          // A page can take focus while the next click is already in flight.
+          // The pointer session owns capture, cancellation and window blur.
+          if (event.relatedTarget) props.gesture.clearFeedback(event.currentTarget);
         }}
         onDragStart={event => event.preventDefault()}
         class={cn(
