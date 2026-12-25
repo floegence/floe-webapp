@@ -224,7 +224,11 @@ function ActivityBarButton(props: ActivityBarButtonProps) {
           // Inner ink/plate own hover motion; the outer slot has one transform owner.
           transition: 'none' }}
         onPointerDown={event => props.gesture.begin(props.item.id, event, !!props.reorderable)}
-        onBlur={event => props.gesture.release(event.currentTarget)}
+        onBlur={event => {
+          // WebKit unfocuses the pressed button on mousedown. A focus transfer
+          // interrupts the gesture. The pointer session owns window blur.
+          if (event.relatedTarget) props.gesture.release(event.currentTarget);
+        }}
         onDragStart={event => event.preventDefault()}
         class={cn(
           'group/activity-item relative w-full shrink-0 aspect-square flex items-center justify-center cursor-pointer',
