@@ -105,6 +105,10 @@ describe('approved design preservation and production boundaries', () => {
         ));
         expect(html).toContain(`data-file-icon-size="${size <= 20 ? 'compact' : 'detailed'}"`);
         expect(html).not.toMatch(/<text|NaN|undefined/);
+        const definitions = Array.from(html.matchAll(/<linearGradient\b[^>]*\bid="([^"]+)"/g), m => m[1]);
+        const references = Array.from(html.matchAll(/url\(#([^)]+)\)/g), m => m[1]);
+        expect(definitions.sort(), definition.id).toEqual([...new Set(references)].sort());
+        expect(/<defs\b/.test(html)).toBe(references.length > 0);
       }
     expect(render('<img src=x onerror=alert(1)>.psd')).not.toContain('<img');
   });

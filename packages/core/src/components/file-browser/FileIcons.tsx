@@ -8,7 +8,7 @@ import {
   resolveFileIconDefinition,
   type FileIconDefinition,
 } from './fileIconCatalog';
-import { fileIconArtwork } from './fileIconArtwork.generated';
+import { fileIconArtwork, fileIconGradients } from './fileIconArtwork.generated';
 
 export interface FileIconProps {
   class?: string;
@@ -57,10 +57,9 @@ function CatalogIcon(
     palette().darkPrimary
       ? 'var(--floe-icon-monochrome)'
       : palette().primary || `var(--floe-icon-${props.definition.tone})`;
-  const artwork = () =>
-    fileIconArtwork[
-      props.definition.id + (props.definition.id === 'folder' && props.open ? '-open' : '')
-    ];
+  const key = () => props.definition.id + (props.definition.id === 'folder' && props.open ? '-open' : '');
+  const compact = () => size() <= 20;
+  const gradients = () => fileIconGradients[key()][compact() ? 0 : 1];
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -79,21 +78,27 @@ function CatalogIcon(
       data-file-link-kind={props.link ? 'symbolic' : undefined}
       data-file-link-target-type={props.link}
     >
-      <defs>
-        <linearGradient id={`${id}-paper`} x1="0" y1="0" x2="0" y2="1">
-          <stop stop-color="var(--floe-icon-paper-top)" />
-          <stop offset="1" stop-color="var(--floe-icon-paper-bottom)" />
-        </linearGradient>
-        <linearGradient id={`${id}-color`} x1="0" y1="0" x2=".75" y2="1">
-          <stop stop-color={palette().gradientStart || color()} />
-          <stop
-            offset="1"
-            stop-color={palette().gradientEnd || color()}
-            stop-opacity={palette().primary ? 1 : 0.83}
-          />
-        </linearGradient>
-      </defs>
-      <Dynamic component={artwork()} id={id} compact={size() <= 20} />
+      <Show when={gradients().length}>
+        <defs>
+          <Show when={gradients().includes('paper')}>
+            <linearGradient id={`${id}-paper`} x1="0" y1="0" x2="0" y2="1">
+              <stop stop-color="var(--floe-icon-paper-top)" />
+              <stop offset="1" stop-color="var(--floe-icon-paper-bottom)" />
+            </linearGradient>
+          </Show>
+          <Show when={gradients().includes('color')}>
+            <linearGradient id={`${id}-color`} x1="0" y1="0" x2=".75" y2="1">
+              <stop stop-color={palette().gradientStart || color()} />
+              <stop
+                offset="1"
+                stop-color={palette().gradientEnd || color()}
+                stop-opacity={palette().primary ? 1 : 0.83}
+              />
+            </linearGradient>
+          </Show>
+        </defs>
+      </Show>
+      <Dynamic component={fileIconArtwork[key()]} id={id} compact={compact()} />
       <Show when={props.link}>
         <LinkDecoration target={props.link!} />
       </Show>
