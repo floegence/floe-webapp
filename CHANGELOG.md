@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.110.9
+
+- Workbench uses soft dimensional Dock artwork, including composition tools and compact widget headers. Scoped SVG paint keeps simultaneous instances independent. The icons entry exports DockIconTile for product artwork and matching project, automation, document and container icons.
+
 ## 0.110.8
 
 - Activity Bar clicks survive a focus transfer from a previously opened page while preserving cancellation on window blur, capture loss and drag.
