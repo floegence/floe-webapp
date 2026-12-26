@@ -9,6 +9,12 @@ export interface IconProps extends JSX.SvgSVGAttributes<SVGSVGElement> {
 export * from './ActivityRailIcons';
 
 export {
+  DockIconTile,
+  type DockIconProps,
+  DockAutomation,
+  DockDocument,
+  DockProjects,
+  DockContainers,
   DockTerminal,
   DockFolder,
   DockCpu,

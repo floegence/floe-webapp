@@ -937,7 +937,7 @@ export function WorkbenchWidget(props: WorkbenchWidgetProps) {
             <span class="workbench-widget__title-dot" aria-hidden="true" />
             {(() => {
               const Icon = definition().icon;
-              return <Icon class="w-3.5 h-3.5" />;
+              return <Icon class="w-3.5 h-3.5" compact />;
             })()}
             <span class="workbench-widget__title" title={header()?.titleTooltip || widgetTitle()}>
               {widgetTitle()}

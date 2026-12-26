@@ -1,4 +1,3 @@
-import type { Component } from 'solid-js';
 import { DockTerminal, DockFolder, DockCpu, DockFileCode, DockActivity } from '../../../icons';
 import type {
   WorkbenchWidgetDefinition,
@@ -12,7 +11,6 @@ import { CodeEditorWidget } from './CodeEditorWidget';
 
 export interface WidgetRegistryEntry extends WorkbenchWidgetDefinition {
   label: string;
-  icon: Component<{ class?: string }>;
   defaultTitle: string;
 }
 

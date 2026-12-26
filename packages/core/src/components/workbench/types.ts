@@ -140,7 +140,8 @@ export interface WorkbenchWidgetBodyProps<TWidgetType extends string = Workbench
 export interface WorkbenchWidgetDefinition<TWidgetType extends string = WorkbenchWidgetType> {
   type: TWidgetType;
   label: string;
-  icon: Component<{ class?: string }>;
+  /** The header requests the compact artwork. Dock and launcher use the full tile. */
+  icon: Component<{ class?: string; compact?: boolean }>;
   body: Component<WorkbenchWidgetBodyProps<TWidgetType>>;
   defaultTitle: string;
   defaultSize: {
