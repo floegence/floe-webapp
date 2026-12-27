@@ -4,6 +4,7 @@ import { cn } from '../../utils/cn';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useResizeObserver } from '../../hooks/useResizeObserver';
 import { useVirtualWindow } from '../../hooks/useVirtualWindow';
+import { FileVirtualContent, createFileScrollAnchor } from './FileVirtualContent';
 import { FILE_OVERSCAN_LIMIT, useFileBrowser } from './FileBrowserContext';
 import {
   useFileBrowserDrag,
@@ -121,6 +122,7 @@ export function FileListView(props: FileListViewProps) {
   const rowRefs = new Map<string, HTMLButtonElement>();
   let scrollEl: HTMLDivElement | null = null;
   let revealAnimationFrame = 0;
+  createFileScrollAnchor(() => scrollEl, virtual, rowHeight);
 
   const registerRow = (id: string, el: HTMLButtonElement | null) => {
     if (el) {
@@ -547,30 +549,32 @@ export function FileListView(props: FileListViewProps) {
               </div>
             }
           >
-            <div
-              style={{
-                'padding-top': `${virtual.paddingTop()}px`,
-                'padding-bottom': `${virtual.paddingBottom()}px`,
-              }}
-            >
-              <For each={visibleFiles()}>
-                {(item) => (
-                  <FileListItem
-                    item={item}
-                    formatSize={formatSize}
-                    formatDate={formatDate}
-                    showModified={columnLayout().showModified}
-                    showSize={columnLayout().showSize}
-                    modifiedWidthPx={modifiedWidthPx()}
-                    sizeWidthPx={sizeWidthPx()}
-                    instanceId={instanceId()}
-                    enableDragDrop={isDragEnabled()}
-                    dragContext={dragContext}
-                    registerRow={registerRow}
-                  />
-                )}
-              </For>
-            </div>
+            <FileVirtualContent window={virtual}>
+              <div
+                style={{
+                  'padding-top': `${virtual.paddingTop()}px`,
+                  'padding-bottom': `${virtual.paddingBottom()}px`,
+                }}
+              >
+                <For each={visibleFiles()}>
+                  {(item) => (
+                    <FileListItem
+                      item={item}
+                      formatSize={formatSize}
+                      formatDate={formatDate}
+                      showModified={columnLayout().showModified}
+                      showSize={columnLayout().showSize}
+                      modifiedWidthPx={modifiedWidthPx()}
+                      sizeWidthPx={sizeWidthPx()}
+                      instanceId={instanceId()}
+                      enableDragDrop={isDragEnabled()}
+                      dragContext={dragContext}
+                      registerRow={registerRow}
+                    />
+                  )}
+                </For>
+              </div>
+            </FileVirtualContent>
           </Show>
         </Show>
         <Show when={marquee.overlayStyle()}>

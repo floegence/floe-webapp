@@ -21,6 +21,8 @@ export interface UseVirtualWindowReturn {
   scrollRef: (el: HTMLElement | null) => void;
   /** Call this from the scroll container's onScroll handler */
   onScroll: () => void;
+  /** Last offset read from a visible scrollport, before any subsequent layout change. */
+  scrollOffset: Accessor<number>;
   range: Accessor<VirtualRange>;
   paddingTop: Accessor<number>;
   paddingBottom: Accessor<number>;
@@ -145,5 +147,5 @@ export function useVirtualWindow(options: UseVirtualWindowOptions): UseVirtualWi
     }
   });
 
-  return { scrollRef, onScroll, range, paddingTop, paddingBottom, totalSize };
+  return { scrollRef, onScroll, scrollOffset: scrollTop, range, paddingTop, paddingBottom, totalSize };
 }

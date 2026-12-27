@@ -113,10 +113,69 @@ try {
     assert.ok(down.count <= down.visible + 240);
     await scroll(25012);
     assert.equal((await metrics()).start, down.start, 'Small scrolls reuse the mounted window');
+    for (const delta of [1400, -1400]) {
+      const travel = await item.evaluate((node, delta) => {
+        let el = node.parentElement;
+        while (getComputedStyle(el).overflowY !== 'auto') el = el.parentElement;
+        const y = node.getBoundingClientRect().top;
+        const top = el.scrollTop;
+        el.scrollTop += delta;
+        // Read before the next scroll event to model a compositor ahead of painting.
+        return { native: el.scrollTop - top, painted: y - node.getBoundingClientRect().top };
+      }, delta);
+      assert.equal(travel.native, delta);
+      assert.ok(Math.abs(travel.painted) <= 180, JSON.stringify(travel));
+      await paint(page);
+      const settled = await metrics();
+      assert.ok(settled.before > 0 && settled.after > 0, JSON.stringify(settled));
+    }
+    const edge = await item.evaluate(node => {
+      let el = node.parentElement;
+      while (getComputedStyle(el).overflowY !== 'auto') el = el.parentElement;
+      const bounds = el.getBoundingClientRect();
+      const buttons = [...node.parentElement.children];
+      const index = buttons.findIndex(child => child.getBoundingClientRect().top >= bounds.bottom);
+      buttons[index - 1].focus({ preventScroll: true });
+      return buttons[index].dataset.fileBrowserItemId;
+    });
+    await page.keyboard.press('Tab');
+    await paint(page);
+    const focused = page.locator('[data-file-browser-item-id="' + edge + '"]');
+    assert.ok(await focused.evaluate(el => el === document.activeElement));
+    assert.ok(await focused.evaluate(el => {
+      let viewport = el.parentElement;
+      while (getComputedStyle(viewport).overflowY !== 'auto') viewport = viewport.parentElement;
+      return el.getBoundingClientRect().bottom <= viewport.getBoundingClientRect().bottom + 1;
+    }), 'Native keyboard focus reveals a row beyond the viewport');
     await scroll(19000);
     const up = await metrics();
     assert.ok(up.before >= up.height * 2 && up.after >= up.height, JSON.stringify(up));
     assert.equal(up.total, down.total);
+    const anchor = () => item.evaluate(node => {
+      const host = node.parentElement;
+      let el = host;
+      while (getComputedStyle(el).overflowY !== 'auto') el = el.parentElement;
+      const y = el.getBoundingClientRect().top + 20;
+      return [...host.children].filter(child => {
+        const r = child.getBoundingClientRect();
+        return r.top <= y && r.bottom > y;
+      }).map(child => child.dataset.fileBrowserItemId);
+    });
+    if (mode === 'grid') await page.setViewportSize({ width: 700, height: 800 });
+    await paint(page);
+    await scroll(Math.floor((await metrics()).total * 0.82));
+    const narrow = await anchor();
+    assert.ok(narrow.length);
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await paint(page);
+    const wide = await anchor();
+    assert.ok(wide.includes(narrow[0]), JSON.stringify({ narrow, wide }));
+    for (const size of [20, 16]) {
+      await page.evaluate(size => { document.documentElement.style.fontSize = size + 'px'; }, size);
+      await paint(page);
+      const resized = await anchor();
+      assert.ok(resized.includes(wide[0]), JSON.stringify({ wide, resized }));
+    }
     await scroll(1e7);
     assert.ok(Math.abs((await metrics()).after) <= 16, 'Final row reaches the viewport edge');
     if (mode === 'grid') {

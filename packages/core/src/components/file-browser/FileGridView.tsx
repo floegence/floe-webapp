@@ -3,6 +3,7 @@ import { Skeleton } from '../loading/Skeleton';
 import { cn } from '../../utils/cn';
 import { useResizeObserver } from '../../hooks/useResizeObserver';
 import { useVirtualWindow } from '../../hooks/useVirtualWindow';
+import { FileVirtualContent, createFileScrollAnchor } from './FileVirtualContent';
 import { FILE_OVERSCAN_LIMIT, useFileBrowser } from './FileBrowserContext';
 import {
   useFileBrowserDrag,
@@ -137,25 +138,9 @@ export function FileGridView(props: FileGridViewProps) {
     tileRefs.delete(id);
   };
 
-  // When the column count changes (panel resize), keep the top row's first item stable.
-  // Without this, the same scrollTop would map to a different item index, which feels like an "offset jump".
   let scrollEl: HTMLDivElement | null = null;
-  let lastColumns = MIN_COLUMNS;
-  let lastPitch = untrack(rowHeightPx);
   let revealAnimationFrame = 0;
-  createEffect(() => {
-    const nextColumns = columns();
-    const rowHeight = rowHeightPx();
-    if (scrollEl && (nextColumns !== lastColumns || rowHeight !== lastPitch)) {
-      const position = scrollEl.scrollTop / lastPitch;
-      const row = Math.floor(position);
-      const nextRow = Math.floor((row * lastColumns) / nextColumns);
-      scrollEl.scrollTop = (nextRow + position - row) * rowHeight;
-      virtualRows.onScroll();
-    }
-    lastPitch = rowHeight;
-    lastColumns = nextColumns;
-  });
+  createFileScrollAnchor(() => scrollEl, virtualRows, rowHeightPx, columns);
 
   const revealRowAtIndex = (index: number) => {
     if (!scrollEl) return;
@@ -291,26 +276,28 @@ export function FileGridView(props: FileGridViewProps) {
               </div>
             }
           >
-            <div
-              class="grid gap-2"
-              style={{
-                'grid-template-columns': `repeat(${columns()}, minmax(0, 1fr))`,
-                'padding-top': `${virtualRows.paddingTop()}px`,
-                'padding-bottom': `${virtualRows.paddingBottom()}px`,
-              }}
-            >
-              <For each={visibleFiles()}>
-                {(item) => (
-                  <FileGridItem
-                    item={item}
-                    instanceId={instanceId()}
-                    enableDragDrop={isDragEnabled()}
-                    dragContext={dragContext}
-                    registerTile={registerTile}
-                  />
-                )}
-              </For>
-            </div>
+            <FileVirtualContent window={virtualRows} gap={geometry().gap}>
+              <div
+                class="grid gap-2"
+                style={{
+                  'grid-template-columns': `repeat(${columns()}, minmax(0, 1fr))`,
+                  'padding-top': `${virtualRows.paddingTop()}px`,
+                  'padding-bottom': `${virtualRows.paddingBottom()}px`,
+                }}
+              >
+                <For each={visibleFiles()}>
+                  {(item) => (
+                    <FileGridItem
+                      item={item}
+                      instanceId={instanceId()}
+                      enableDragDrop={isDragEnabled()}
+                      dragContext={dragContext}
+                      registerTile={registerTile}
+                    />
+                  )}
+                </For>
+              </div>
+            </FileVirtualContent>
           </Show>
         </Show>
         <Show when={marquee.overlayStyle()}>
