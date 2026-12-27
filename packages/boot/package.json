@@ -1,6 +1,6 @@
 {
   "name": "@floegence/floe-webapp-boot",
-  "version": "0.110.10",
+  "version": "0.110.11",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",

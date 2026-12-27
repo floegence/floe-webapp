@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.110.11
+
+- File grids and lists limit compositor travel between painted updates while keeping native scrolling and keyboard navigation. Resizing columns or text keeps the current row in view near the end of a directory.
+
 ## 0.110.10
 
 - File grids and lists keep a bounded reserve of rows ahead of scrolling and reuse it through small reversals. Grid offsets track the rendered tile height and gap when text is enlarged.
