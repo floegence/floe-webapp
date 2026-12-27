@@ -1,6 +1,6 @@
 {
   "name": "@floegence/floe-webapp-protocol",
-  "version": "0.110.9",
+  "version": "0.110.10",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",

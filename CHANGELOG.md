@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.110.10
+
+- File grids and lists keep a bounded reserve of rows ahead of scrolling and reuse it through small reversals. Grid offsets track the rendered tile height and gap when text is enlarged.
+
 ## 0.110.9
 
 - Workbench uses soft dimensional Dock artwork, including composition tools and compact widget headers. Scoped SVG paint keeps simultaneous instances independent. The icons entry exports DockIconTile for product artwork and matching project, automation, document and container icons.
