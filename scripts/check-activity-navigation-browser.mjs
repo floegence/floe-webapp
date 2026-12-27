@@ -59,19 +59,28 @@ try {
   };
   await grid.evaluate((el) => {
     window.savedGrid = el;
-    const viewport = el.parentElement.parentElement;
+    let viewport = el.parentElement;
+    while (getComputedStyle(viewport).overflowY !== 'auto') viewport = viewport.parentElement;
+    window.savedViewport = viewport;
     viewport.scrollTop = 2400;
     viewport.dispatchEvent(new Event('scroll'));
   });
   await page.waitForFunction(() => document.querySelector('[data-file-browser-item-id]')?.getAttribute('data-file-browser-item-id') !== 'file-0');
-  const before = await grid.evaluate((el) => ({ columns: el.style.gridTemplateColumns, items: el.querySelectorAll('button').length, scroll: el.parentElement.parentElement.scrollTop, first: el.querySelector('button')?.dataset.fileBrowserItemId }));
+  const gridSnapshot = (el) => ({
+    columns: el.style.gridTemplateColumns,
+    items: el.querySelectorAll('button').length,
+    scroll: window.savedViewport.contains(el) && window.savedViewport.scrollTop,
+    first: el.querySelector('button')?.dataset.fileBrowserItemId,
+  });
+  const before = await grid.evaluate(gridSnapshot);
+  assert.equal(before.scroll, 2400);
   await switchTo('Canvas');
   assert.deepEqual(await grid.evaluate((el) => ({ columns: el.style.gridTemplateColumns, items: el.querySelectorAll('button').length })), { columns: before.columns, items: before.items }, 'hidden navigation must preserve the measured grid and rendered range');
   const draft = page.getByRole('textbox', { name: 'Draft', exact: true });
   await draft.fill('Retained draft');
   await page.locator('canvas').evaluate((el) => { window.savedCanvas = el; });
   await switchTo('Files');
-  assert.deepEqual(await grid.evaluate((el) => ({ columns: el.style.gridTemplateColumns, items: el.querySelectorAll('button').length, scroll: el.parentElement.parentElement.scrollTop, first: el.querySelector('button')?.dataset.fileBrowserItemId })), before, 'returning to Files must retain the exact scroll position and virtual rows');
+  assert.deepEqual(await grid.evaluate(gridSnapshot), before, 'returning to Files must retain the exact scroll position and virtual rows');
   assert.equal(await grid.evaluate((el) => el === window.savedGrid), true);
   await switchTo('Canvas');
   assert.equal(await draft.inputValue(), 'Retained draft');

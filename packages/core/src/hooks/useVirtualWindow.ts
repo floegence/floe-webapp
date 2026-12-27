@@ -23,6 +23,10 @@ export interface UseVirtualWindowReturn {
   onScroll: () => void;
   /** Last offset read from a visible scrollport, before any subsequent layout change. */
   scrollOffset: Accessor<number>;
+  /** Keep the painted origin and mounted rows in sync when a filter shortens the collection. */
+  effectiveOffset: Accessor<number>;
+  /** Read a deliberate layout correction before the browser's next paint. */
+  refresh: () => void;
   range: Accessor<VirtualRange>;
   paddingTop: Accessor<number>;
   paddingBottom: Accessor<number>;
@@ -82,6 +86,10 @@ export function useVirtualWindow(options: UseVirtualWindowOptions): UseVirtualWi
     limit: options.directionalOverscanLimit?.(),
   }));
   let lastGeometry: ReturnType<typeof geometry> | undefined;
+  const effectiveOffset = createMemo(() => {
+    const { count, size, viewport, limit } = geometry();
+    return limit === undefined ? scrollTop() : Math.max(0, Math.min(scrollTop(), count * size - viewport));
+  });
   const range = createMemo<VirtualRange>((previous) => {
     const current = geometry();
     const { count, size, viewport, limit } = current;
@@ -90,8 +98,7 @@ export function useVirtualWindow(options: UseVirtualWindowOptions): UseVirtualWi
 
     if (count <= 0 || size <= 0) return { start: 0, end: 0 };
 
-    // A filter may shorten the collection before the browser clamps scrollTop.
-    const top = limit === undefined ? scrollTop() : Math.max(0, Math.min(scrollTop(), count * size - viewport));
+    const top = effectiveOffset();
     const first = Math.floor(top / size);
     const last = Math.ceil((top + viewport) / size);
     if (limit === undefined || viewport <= 0) {
@@ -147,5 +154,5 @@ export function useVirtualWindow(options: UseVirtualWindowOptions): UseVirtualWi
     }
   });
 
-  return { scrollRef, onScroll, scrollOffset: scrollTop, range, paddingTop, paddingBottom, totalSize };
+  return { scrollRef, onScroll, scrollOffset: scrollTop, effectiveOffset, refresh: readScroll, range, paddingTop, paddingBottom, totalSize };
 }

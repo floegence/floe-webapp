@@ -147,6 +147,22 @@ try {
       while (getComputedStyle(viewport).overflowY !== 'auto') viewport = viewport.parentElement;
       return el.getBoundingClientRect().bottom <= viewport.getBoundingClientRect().bottom + 1;
     }), 'Native keyboard focus reveals a row beyond the viewport');
+    const upper = await item.evaluate(node => {
+      let el = node.parentElement;
+      while (getComputedStyle(el).overflowY !== 'auto') el = el.parentElement;
+      const bounds = el.getBoundingClientRect();
+      const buttons = [...node.parentElement.children];
+      const index = buttons.findLastIndex(child => child.getBoundingClientRect().bottom <= bounds.top);
+      buttons[index + 1].focus({ preventScroll: true });
+      return buttons[index].dataset.fileBrowserItemId;
+    });
+    await page.keyboard.press('Shift+Tab');
+    await paint(page);
+    assert.ok(await page.locator('[data-file-browser-item-id="' + upper + '"]').evaluate(el => {
+      let viewport = el.parentElement;
+      while (getComputedStyle(viewport).overflowY !== 'auto') viewport = viewport.parentElement;
+      return el === document.activeElement && el.getBoundingClientRect().top >= viewport.getBoundingClientRect().top - 1;
+    }), 'Reverse keyboard focus reveals a row above the viewport');
     await scroll(19000);
     const up = await metrics();
     assert.ok(up.before >= up.height * 2 && up.after >= up.height, JSON.stringify(up));
@@ -166,15 +182,42 @@ try {
     await scroll(Math.floor((await metrics()).total * 0.82));
     const narrow = await anchor();
     assert.ok(narrow.length);
+    await item.evaluate(node => {
+      const host = node.parentElement;
+      let el = host;
+      while (getComputedStyle(el).overflowY !== 'auto') el = el.parentElement;
+      window.fileResizeFrames = [];
+      // Registered after the production observers, before the first resized paint.
+      const observer = new window.ResizeObserver(() => {
+        const y = el.getBoundingClientRect().top + 20;
+        window.fileResizeFrames.push([...host.children].filter(child => {
+          const r = child.getBoundingClientRect();
+          return r.top <= y && r.bottom > y;
+        }).map(child => child.dataset.fileBrowserItemId));
+      });
+      observer.observe(el);
+      observer.observe(host);
+    });
+    await paint(page);
+    await page.evaluate(() => { window.fileResizeFrames = []; });
     await page.setViewportSize({ width: 1100, height: 800 });
     await paint(page);
     const wide = await anchor();
     assert.ok(wide.includes(narrow[0]), JSON.stringify({ narrow, wide }));
+    if (mode === 'grid') {
+      const frames = await page.evaluate(() => window.fileResizeFrames);
+      assert.ok(frames[0]?.includes(narrow[0]), JSON.stringify({ narrow, frames }));
+    }
     for (const size of [20, 16]) {
-      await page.evaluate(size => { document.documentElement.style.fontSize = size + 'px'; }, size);
+      await page.evaluate(size => {
+        window.fileResizeFrames = [];
+        document.documentElement.style.fontSize = size + 'px';
+      }, size);
       await paint(page);
       const resized = await anchor();
       assert.ok(resized.includes(wide[0]), JSON.stringify({ wide, resized }));
+      const frames = await page.evaluate(() => window.fileResizeFrames);
+      assert.ok(frames[0]?.includes(wide[0]), JSON.stringify({ wide, frames }));
     }
     await scroll(1e7);
     assert.ok(Math.abs((await metrics()).after) <= 16, 'Final row reaches the viewport edge');
@@ -185,7 +228,23 @@ try {
       const enlarged = await metrics();
       assert.ok(Math.abs(enlarged.total - down.total * 1.25) <= 1, JSON.stringify(enlarged));
     }
-    await page.evaluate(() => window.fileLoading.complete(false, 8));
+    const shrink = await page.evaluate(async () => {
+      const positions = () => {
+        const nodes = [...document.querySelectorAll('[data-file-browser-item-id]')];
+        let viewport = nodes[0].parentElement;
+        while (getComputedStyle(viewport).overflowY !== 'auto') viewport = viewport.parentElement;
+        const bounds = viewport.getBoundingClientRect();
+        return [nodes[0].getBoundingClientRect().top - bounds.top, bounds.bottom - nodes.at(-1).getBoundingClientRect().bottom];
+      };
+      window.fileLoading.complete(false, 8);
+      const result = [positions()];
+      for (let frame = 0; frame < 2; frame++) {
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        result.push(positions());
+      }
+      return result;
+    });
+    assert.ok(shrink.every(([top, remaining]) => top >= -1 && top <= 16 && remaining >= -1), JSON.stringify(shrink));
     await paint(page);
     assert.equal(await page.locator('[data-file-browser-item-id]').count(), 8);
     assert.equal(await item.getAttribute('data-file-browser-item-id'), '0');

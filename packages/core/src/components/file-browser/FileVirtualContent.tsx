@@ -20,7 +20,7 @@ export function createFileScrollAnchor(
       const row = Math.floor(position);
       const nextRow = Math.floor((row * priorColumns) / nextColumns);
       el.scrollTop = (nextRow + position - row) * nextPitch;
-      window.onScroll();
+      window.refresh();
     }
     priorPitch = nextPitch;
     priorColumns = nextColumns;
@@ -40,7 +40,7 @@ export function FileVirtualContent(props: {
 }) {
   const height = () => Math.max(0, props.window.totalSize() - (props.gap ?? 0));
   const anchor = createMemo<number>(previous => {
-    const top = Math.max(0, Math.min(height(), props.window.scrollOffset()));
+    const top = props.window.effectiveOffset();
     return previous <= height() && Math.abs(previous - top) < TRAVEL_PX / 2 ? previous : top;
   }, 0);
   return (
@@ -49,7 +49,7 @@ export function FileVirtualContent(props: {
       overflow: 'clip',
       'overflow-anchor': 'none',
       // Preserve the keyboard ring in the grid's existing outer padding.
-      'overflow-clip-margin': props.gap ? '4px' : undefined,
+      'overflow-clip-margin': props.gap ? '0.75rem' : undefined,
     }}>
       <div aria-hidden="true" style={{ height: `${anchor()}px` }} />
       <div style={{ position: 'sticky', height: '0', top: `-${TRAVEL_PX}px`, bottom: `calc(100% - ${TRAVEL_PX}px)` }}>
