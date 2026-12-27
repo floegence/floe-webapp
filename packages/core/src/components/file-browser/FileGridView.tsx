@@ -3,7 +3,7 @@ import { Skeleton } from '../loading/Skeleton';
 import { cn } from '../../utils/cn';
 import { useResizeObserver } from '../../hooks/useResizeObserver';
 import { useVirtualWindow } from '../../hooks/useVirtualWindow';
-import { useFileBrowser } from './FileBrowserContext';
+import { FILE_OVERSCAN_LIMIT, useFileBrowser } from './FileBrowserContext';
 import {
   useFileBrowserDrag,
   type FileBrowserDragContextValue,
@@ -87,9 +87,6 @@ export function FileGridView(props: FileGridViewProps) {
   const isDragEnabled = () => (props.enableDragDrop ?? true) && !!dragContext;
   const instanceId = () => props.instanceId ?? 'default';
 
-  const TILE_HEIGHT_PX = 112; // h-28
-  const GRID_GAP_PX = 8; // gap-2
-
   // Width-based column count (container query-like) so the grid adapts to the FileBrowser panel width,
   // not the viewport width. This avoids "always 6 columns" when the panel is narrow (e.g. sidebar open).
   const MIN_TILE_WIDTH_PX = 180;
@@ -97,21 +94,33 @@ export function FileGridView(props: FileGridViewProps) {
   const MAX_COLUMNS = 6;
   const [measureEl, setMeasureEl] = createSignal<HTMLDivElement | null>(null);
   const measureSize = useResizeObserver(measureEl, { preserveWhenHidden: true });
+  // The tile and gap are rem-based. Read fractional CSS pixels only on resize,
+  // independent of any canvas transform and the number of mounted rows.
+  const geometry = createMemo(() => {
+    const el = measureEl();
+    const measured = measureSize();
+    if (!el || !measured?.height) return { pitch: 120, gap: 8 };
+    const style = getComputedStyle(el);
+    const gap = Number.parseFloat(style.rowGap) || 0;
+    return { pitch: (Number.parseFloat(style.height) || measured.height) + gap, gap };
+  });
   const columns = createMemo(() => {
     const width = measureSize()?.width ?? 0;
     if (width <= 0) return MIN_COLUMNS;
 
-    const computed = Math.floor((width + GRID_GAP_PX) / (MIN_TILE_WIDTH_PX + GRID_GAP_PX));
+    const { gap } = geometry();
+    const computed = Math.floor((width + gap) / (MIN_TILE_WIDTH_PX + gap));
     return Math.max(MIN_COLUMNS, Math.min(MAX_COLUMNS, computed));
   });
 
-  const rowHeightPx = () => TILE_HEIGHT_PX + GRID_GAP_PX;
+  const rowHeightPx = createMemo(() => geometry().pitch);
   const rowCount = () => Math.ceil(ctx.currentFiles().length / Math.max(1, columns()));
 
   const virtualRows = useVirtualWindow({
     count: rowCount,
     itemSize: rowHeightPx,
     overscan: 2,
+    directionalOverscanLimit: () => Math.floor(FILE_OVERSCAN_LIMIT / columns()),
   });
 
   const startIndex = () => virtualRows.range().start * columns();
@@ -132,22 +141,19 @@ export function FileGridView(props: FileGridViewProps) {
   // Without this, the same scrollTop would map to a different item index, which feels like an "offset jump".
   let scrollEl: HTMLDivElement | null = null;
   let lastColumns = MIN_COLUMNS;
+  let lastPitch = untrack(rowHeightPx);
   let revealAnimationFrame = 0;
   createEffect(() => {
     const nextColumns = columns();
-    if (!scrollEl) {
-      lastColumns = nextColumns;
-      return;
-    }
-    if (nextColumns === lastColumns) return;
-
     const rowHeight = rowHeightPx();
-    const anchorRow = Math.floor(scrollEl.scrollTop / Math.max(1, rowHeight));
-    const anchorIndex = anchorRow * Math.max(1, lastColumns);
-    const nextAnchorRow = Math.floor(anchorIndex / Math.max(1, nextColumns));
-    scrollEl.scrollTop = nextAnchorRow * rowHeight;
-    virtualRows.onScroll();
-
+    if (scrollEl && (nextColumns !== lastColumns || rowHeight !== lastPitch)) {
+      const position = scrollEl.scrollTop / lastPitch;
+      const row = Math.floor(position);
+      const nextRow = Math.floor((row * lastColumns) / nextColumns);
+      scrollEl.scrollTop = (nextRow + position - row) * rowHeight;
+      virtualRows.onScroll();
+    }
+    lastPitch = rowHeight;
     lastColumns = nextColumns;
   });
 
@@ -239,8 +245,9 @@ export function FileGridView(props: FileGridViewProps) {
       onPointerDown={marquee.onPointerDown}
     >
       <div class="p-3">
-        {/* A 0-height element used to measure available content width without observing height changes during virtualization. */}
-        <div ref={(el) => setMeasureEl(el)} class="w-full h-0" aria-hidden="true" />
+        <div class="h-0 overflow-hidden" aria-hidden="true">
+          <div ref={(el) => setMeasureEl(el)} class="w-full h-28 gap-2" />
+        </div>
         <Show
           when={!props.initializing}
           fallback={

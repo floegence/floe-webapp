@@ -118,6 +118,66 @@ describe('useResizeObserver content dimensions', () => {
     } finally { dispose(); }
   });
 
+  it.each([
+    { size: 120, viewport: 899, limit: 48, minimum: 2 },
+    { size: 30, viewport: 866, limit: 240, minimum: 12 },
+  ])('buffers fast scrolling in both directions without republishing on small movements ($size px)', ({ size, viewport, limit, minimum }) => {
+    const el = document.createElement('div');
+    let shown = true;
+    const [rows, setRows] = createSignal(10000);
+    const [pitch, setPitch] = createSignal(size);
+    const [budget, setBudget] = createSignal(limit);
+    let height = viewport;
+    Object.defineProperties(el, {
+      clientHeight: { get: () => shown ? height : 0 },
+      getClientRects: { value: () => shown ? [{}] : [] },
+    });
+    vi.stubGlobal('requestAnimationFrame', undefined);
+    let view!: ReturnType<typeof useVirtualWindow>;
+    const dispose = render(() => {
+      view = useVirtualWindow({ count: rows, itemSize: pitch, overscan: minimum, directionalOverscanLimit: budget });
+      view.scrollRef(el);
+      return el;
+    }, document.body);
+    const move = (top: number) => untrack(() => {
+      el.scrollTop = top;
+      view.onScroll();
+      const range = view.range();
+      expect(view.paddingTop() + (range.end - range.start) * pitch() + view.paddingBottom()).toBe(view.totalSize());
+      expect(range.end - range.start).toBeLessThanOrEqual(Math.ceil(height / pitch()) + 1 + budget());
+      expect(range.start).toBeGreaterThanOrEqual(0);
+      expect(range.end).toBeLessThanOrEqual(rows());
+      return range;
+    });
+    try {
+      const down = move(24000);
+      expect(down.end * size).toBeGreaterThanOrEqual(24000 + 3.5 * height);
+      expect(down.start * size).toBeLessThanOrEqual(24000 - height);
+      expect(move(24000 + size)).toBe(down);
+      expect(move(24000 - 4)).toBe(down);
+      const up = move(22000);
+      expect(up.start * size).toBeLessThanOrEqual(22000 - 2.5 * height);
+      expect(up.end * size).toBeGreaterThanOrEqual(22000 + 2 * height);
+      shown = false;
+      expect(move(0)).toBe(up);
+      shown = true;
+      expect(move(22000)).toBe(up);
+      height *= 4;
+      setBudget(Math.floor(limit * 0.8));
+      setPitch(size * 1.25);
+      const far = move(135000);
+      expect(far.start * untrack(pitch)).toBeLessThan(135000);
+      expect(far.end * untrack(pitch)).toBeGreaterThan(135000 + height);
+      setRows(5);
+      expect(view.range()).toEqual({ start: 0, end: 5 });
+      setRows(0);
+      expect(view.range()).toEqual({ start: 0, end: 0 });
+      setRows(10000);
+      expect(move(0).start).toBe(0);
+      expect(move(view.totalSize() - height).end).toBe(10000);
+    } finally { dispose(); }
+  });
+
   it('keeps initial, observed, hidden and replacement dimensions in local content coordinates', () => {
     let notify: ResizeObserverCallback = () => {};
     const disconnect = vi.fn();

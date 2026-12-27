@@ -73,6 +73,66 @@ try {
       assert.deepEqual(errors, []);
       await page.close();
     }
+  for (const mode of ['grid', 'list']) {
+    const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
+    await page.goto('http://127.0.0.1:' + server.httpServer.address().port + '/test/browser/file-loading.html?mode=' + mode);
+    await page.waitForFunction(() => !!window.fileLoading);
+    await page.evaluate(() => window.fileLoading.complete(false, 10000));
+    await paint(page);
+    const item = page.locator('[data-file-browser-item-id]').first();
+    const scroll = async (top) => {
+      await item.evaluate((node, top) => {
+        let el = node.parentElement;
+        while (getComputedStyle(el).overflowY !== 'auto') el = el.parentElement;
+        el.scrollTop = top;
+      }, top);
+      await paint(page);
+    };
+    const metrics = () => item.evaluate(node => {
+      const host = node.parentElement;
+      let el = host;
+      while (getComputedStyle(el).overflowY !== 'auto') el = el.parentElement;
+      const rect = el.getBoundingClientRect();
+      const first = node.getBoundingClientRect();
+      const last = host.lastElementChild.getBoundingClientRect();
+      const columns = getComputedStyle(host).gridTemplateColumns.split(' ').length;
+      const pitch = host.children[columns].getBoundingClientRect().top - first.top;
+      return {
+        before: rect.top - first.top,
+        after: last.bottom - rect.bottom,
+        height: el.clientHeight,
+        total: el.scrollHeight,
+        start: node.dataset.fileBrowserItemId,
+        count: host.childElementCount,
+        visible: columns * (Math.ceil(rect.height / pitch) + 1),
+      };
+    });
+    await scroll(25000);
+    const down = await metrics();
+    assert.ok(down.after >= down.height * 2 && down.before >= down.height, JSON.stringify(down));
+    assert.ok(down.count <= down.visible + 240);
+    await scroll(25012);
+    assert.equal((await metrics()).start, down.start, 'Small scrolls reuse the mounted window');
+    await scroll(19000);
+    const up = await metrics();
+    assert.ok(up.before >= up.height * 2 && up.after >= up.height, JSON.stringify(up));
+    assert.equal(up.total, down.total);
+    await scroll(1e7);
+    assert.ok(Math.abs((await metrics()).after) <= 16, 'Final row reaches the viewport edge');
+    if (mode === 'grid') {
+      await page.evaluate(() => { document.documentElement.style.fontSize = '20px'; });
+      await paint(page);
+      await scroll(1e7);
+      const enlarged = await metrics();
+      assert.ok(Math.abs(enlarged.total - down.total * 1.25) <= 1, JSON.stringify(enlarged));
+    }
+    await page.evaluate(() => window.fileLoading.complete(false, 8));
+    await paint(page);
+    assert.equal(await page.locator('[data-file-browser-item-id]').count(), 8);
+    assert.equal(await item.getAttribute('data-file-browser-item-id'), '0');
+    await page.close();
+    console.log('PASS', mode, 'bounded directional overscan, jump, reversal and count shrink');
+  }
   for (const touch of [false, true]) {
     const page = await browser.newPage({ viewport: { width: 1200, height: 700 }, hasTouch: touch });
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/test/browser/file-loading.html?mode=list`);

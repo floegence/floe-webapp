@@ -4,7 +4,7 @@ import { cn } from '../../utils/cn';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useResizeObserver } from '../../hooks/useResizeObserver';
 import { useVirtualWindow } from '../../hooks/useVirtualWindow';
-import { useFileBrowser } from './FileBrowserContext';
+import { FILE_OVERSCAN_LIMIT, useFileBrowser } from './FileBrowserContext';
 import {
   useFileBrowserDrag,
   type FileBrowserDragContextValue,
@@ -111,6 +111,7 @@ export function FileListView(props: FileListViewProps) {
     count: () => ctx.currentFiles().length,
     itemSize: rowHeight,
     overscan: 12,
+    directionalOverscanLimit: () => FILE_OVERSCAN_LIMIT,
   });
 
   const visibleFiles = createMemo(() => {

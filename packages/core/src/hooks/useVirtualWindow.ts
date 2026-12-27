@@ -1,4 +1,4 @@
-import { createMemo, createSignal, onCleanup } from 'solid-js';
+import { batch, createMemo, createSignal, onCleanup } from 'solid-js';
 import type { Accessor } from 'solid-js';
 
 export interface VirtualRange {
@@ -12,6 +12,8 @@ export interface UseVirtualWindowOptions {
   itemSize: Accessor<number>;
   /** Extra items to render before/after the visible window */
   overscan?: number;
+  /** Opt into directional buffering. Total extra rows, with overscan as the minimum per side. */
+  directionalOverscanLimit?: Accessor<number>;
 }
 
 export interface UseVirtualWindowReturn {
@@ -45,8 +47,11 @@ export function useVirtualWindow(options: UseVirtualWindowOptions): UseVirtualWi
     // Preserve the last rendered range while an ancestor hides the retained view.
     // Reading zero here would discard its visible rows and scroll anchor on every switch.
     if (!scrollEl || scrollEl.getClientRects().length === 0) return;
-    setScrollTop(scrollEl.scrollTop);
-    setViewportSize(scrollEl.clientHeight);
+    const { scrollTop, clientHeight } = scrollEl;
+    batch(() => {
+      setScrollTop(scrollTop);
+      setViewportSize(clientHeight);
+    });
   };
 
   const onScroll = () => {
@@ -64,16 +69,48 @@ export function useVirtualWindow(options: UseVirtualWindowOptions): UseVirtualWi
     });
   };
 
-  const range = createMemo<VirtualRange>(() => {
-    const count = options.count();
-    const size = options.itemSize();
-    const top = scrollTop();
-    const viewport = viewportSize();
+  // A scroll can arrive before the compositor has received the next set of rows.
+  // Keep a reserve on both sides and move the window in steps. Derive direction
+  // from the last refill so tiny reversals do not swap the two buffers.
+  let anchor = 0;
+  const geometry = createMemo(() => ({
+    count: options.count(),
+    size: options.itemSize(),
+    viewport: viewportSize(),
+    limit: options.directionalOverscanLimit?.(),
+  }));
+  let lastGeometry: ReturnType<typeof geometry> | undefined;
+  const range = createMemo<VirtualRange>((previous) => {
+    const current = geometry();
+    const { count, size, viewport, limit } = current;
+    const unchanged = current === lastGeometry;
+    lastGeometry = current;
 
     if (count <= 0 || size <= 0) return { start: 0, end: 0 };
 
-    const start = Math.max(0, Math.floor(top / size) - overscan);
-    const end = Math.min(count, Math.ceil((top + viewport) / size) + overscan);
+    // A filter may shorten the collection before the browser clamps scrollTop.
+    const top = limit === undefined ? scrollTop() : Math.max(0, Math.min(scrollTop(), count * size - viewport));
+    const first = Math.floor(top / size);
+    const last = Math.ceil((top + viewport) / size);
+    if (limit === undefined || viewport <= 0) {
+      return { start: Math.max(0, first - overscan), end: Math.min(count, last + overscan) };
+    }
+
+    const budget = Math.max(2 * overscan, Math.floor(limit));
+    const rows = viewport / size;
+    const trailingScreens = 1.25;
+    const leadingScreens = 2.75;
+    const trailingLimit = Math.floor(budget * trailingScreens / (trailingScreens + leadingScreens));
+    const behind = Math.max(overscan, Math.min(Math.ceil(trailingScreens * rows), trailingLimit));
+    const ahead = Math.max(overscan, Math.min(Math.ceil(leadingScreens * rows), budget - behind));
+    const step = Math.min(viewport / 2, behind * size / 2);
+    if (unchanged && previous && Math.abs(top - anchor) < step) return previous;
+
+    const forward = top >= anchor;
+    anchor = top;
+    const start = Math.max(0, first - (forward ? behind : ahead));
+    const end = Math.min(count, last + (forward ? ahead : behind));
+    if (previous?.start === start && previous.end === end) return previous;
     return { start, end };
   });
 

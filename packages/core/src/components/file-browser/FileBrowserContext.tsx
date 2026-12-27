@@ -18,6 +18,9 @@ import type {
 
 const FileBrowserContext = createContext<FileBrowserContextValue>();
 
+// Bound the extra file buttons independently of row density and grid width.
+export const FILE_OVERSCAN_LIMIT = 240;
+
 const DEFAULT_LIST_COLUMN_RATIOS: FileListColumnRatios = {
   name: 0.65,
   modifiedAt: 0.2,
