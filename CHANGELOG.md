@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.110.12
+
+- Floating windows reveal their edges around stationary text, keep the current header through dismissal and support releasing retained content with `onExitComplete`. Interrupted entrances no longer cut exits short.
+
 ## 0.110.11
 
 - File grids and lists limit compositor travel between painted updates while keeping native scrolling and keyboard navigation. Resizing columns or text keeps the current row in view near the end of a directory.
