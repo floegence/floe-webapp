@@ -627,18 +627,61 @@
   );
 }
 
-/* FloatingWindow keeps rich text at scale 1 throughout its short presence
- * motion: a window is a large reading surface, so a scale that suits a menu
- * would blur its text mid-flight. The class lives on the panel, not on <html>,
- * so the selector has to match the panel or the override never applies.
- *
- * Promotion belongs to the two transitioning states only; a settled window must
- * not hold a compositor layer (see .floe-floating-presence in floe.css). */
-.floe-floating-window-motion {
-  --floe-floating-enter-scale: 1;
-  --floe-floating-exit-scale: 1;
-  --floe-floating-enter-y: 3px;
-  --floe-floating-exit-y: 2px;
+/* Reveal a window around its fixed reading plane. The outer frame paints
+ * the shadow beyond the clip. Neither text nor resize targets are scaled. */
+[data-floe-geometry-surface='floating-window'] {
+  --floe-frame-x: 0px;
+  --floe-frame-y: 0px;
+  --floe-frame-radius: var(--floe-radius-floating);
+  --floe-frame-motion: 220ms cubic-bezier(.25, .5, .32, 1);
+  /* Body ink follows the opening outline and clears just before it closes. */
+  --floe-ink-motion: 220ms linear(0, 0 7%, .27 15%, .52 23%, .88 34%, 1 46%, 1);
+
+  &[data-floe-window-maximized] { --floe-frame-radius: 0px; }
+  &[data-floating-presence='entering'] {
+    --floe-frame-x: min(16px, 4.6%);
+    --floe-frame-y: min(10px, 4.5%);
+  }
+  &[data-floating-presence='exiting'] {
+    --floe-frame-x: min(11.2px, 3.22%);
+    --floe-frame-y: min(7px, 3.15%);
+    --floe-frame-motion: 160ms cubic-bezier(.3, .08, .54, 1);
+    --floe-ink-motion: 160ms linear(0, 0 18%, .26 32%, .65 50%, 1 73%, 1);
+  }
+
+  & > .floe-floating-window-motion {
+    transform: none;
+    will-change: auto;
+    transition: opacity var(--floe-frame-motion), clip-path var(--floe-frame-motion);
+  }
+  @media (forced-colors: none) and (prefers-reduced-motion: no-preference) {
+    &:not([data-floe-window-interacting]) {
+      transition: opacity var(--floe-frame-motion);
+      &:not([data-floating-presence='open']) { opacity: 0; }
+    }
+    &:not([data-floe-window-interacting]) > .floe-floating-window-motion {
+      clip-path: inset(var(--floe-frame-y) var(--floe-frame-x) round var(--floe-frame-radius));
+      transition: opacity var(--floe-ink-motion), clip-path var(--floe-frame-motion);
+    }
+    &:not([data-floe-window-interacting])::before {
+      content: '';
+      position: absolute;
+      inset: var(--floe-frame-y) var(--floe-frame-x);
+      border-radius: var(--floe-frame-radius);
+      border: 1px solid var(--floe-window-border);
+      background: var(--floe-window-background);
+      box-shadow: var(--floe-window-shadow);
+      pointer-events: none;
+      transition: inset var(--floe-frame-motion);
+    }
+  }
+  &[data-floating-presence='entering'],
+  &[data-floating-presence='entering']::before,
+  &[data-floating-presence='entering'] > .floe-floating-window-motion,
+  &[data-floe-window-interacting] > .floe-floating-window-motion { transition: none; }
+  @media (prefers-reduced-motion: reduce) {
+    & > .floe-floating-window-motion { transition: none; }
+  }
 }
 
 /* High contrast stays flat, with real boundaries and keyboard indicators. */
@@ -672,6 +715,7 @@
     --floe-elevation-float-strong: 0 0 transparent;
 
     & [data-floe-surface] { --floe-surface-decoration: 0 0 transparent; }
+    & [data-floe-geometry-surface='floating-window']::before { box-shadow: none; }
     & .workbench-widget.is-selected { border-color: var(--wb-accent); }
     & [data-floe-floating-window-titlebar] button { transition: none; }
     & [data-floe-floating-window-surface='true'][data-floe-floating-window-state='active'] {

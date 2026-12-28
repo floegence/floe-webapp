@@ -490,7 +490,11 @@ normal geometry survives temporary viewport/composer constraints and maximize
 cycles, including when the user moves the temporarily constrained window. Only
 explicit resize changes its preferred size. `labels` supplies localized close, maximize and restore control text.
 Hidden/exiting windows are inert. Product code owns entry focus and status; Floe
-owns all floating geometry.
+owns all floating geometry. The window frame opens symmetrically over 220 ms
+and closes over 160 ms. Text retains its layout, size and position. Direct
+manipulation and reduced motion bypass the reveal. Keep the last presentation
+and stacking slot until `onExitComplete`. A reversal retains the same surface
+and cancels that completion. End interaction and live authority at logical close.
 
 ## Optional surface material
 

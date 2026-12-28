@@ -178,8 +178,9 @@ export function createFloatingPresence(options: FloatingPresenceOptions): Floati
         started.add(event.propertyName);
       };
       const onTransitionSettled = (event: TransitionEvent) => {
-        if (!matches(event)) return;
-        started.add(event.propertyName);
+        // On reversal the interrupted entry reports cancellation before the
+        // new exit reports transitionrun. Only settle work this watch started.
+        if (!matches(event) || !started.has(event.propertyName)) return;
         settled.add(event.propertyName);
         for (const property of started) {
           if (!settled.has(property)) return;

@@ -65,19 +65,21 @@ async function resetOverlayEvents(page) {
     window.overlayEvents = [];
   });
 }
+const motionProperties = selector => selector === 'floe-floating-window-motion'
+  ? ['opacity', 'clip-path'] : ['opacity', 'transform'];
 async function overlayEvents(page, selector) {
   await page.waitForFunction(
-    (selector) => ['opacity', 'transform'].every((property) =>
+    ({ selector, properties }) => properties.every((property) =>
       window.overlayEvents.some((event) => event.classes.includes(selector) &&
         event.property === property && event.type === 'transitionend')
     ),
-    selector,
+    { selector, properties: motionProperties(selector) },
     { timeout: 1000 }
   );
   return page.evaluate(() => window.overlayEvents);
 }
 function checkMotion(name, events, selector, phase) {
-  for (const property of ['opacity', 'transform']) {
+  for (const property of motionProperties(selector)) {
     check(`${name}: ${phase} completes ${property}`, () => {
       assert.ok(
         events.some(

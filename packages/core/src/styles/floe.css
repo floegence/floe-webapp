@@ -648,16 +648,6 @@
     --floe-floating-exit-scale: 1;
   }
 
-  .floe-floating-window-motion {
-    --floe-floating-enter-y: 8px;
-    --floe-floating-exit-y: 4px;
-    --floe-floating-enter-duration: 260ms;
-    --floe-floating-exit-duration: 180ms;
-    --floe-floating-enter-scale: 0.98;
-    --floe-floating-exit-scale: 0.99;
-    --floe-floating-origin: center top;
-  }
-
   .animate-in {
     animation: animate-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
   }

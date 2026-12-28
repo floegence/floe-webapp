@@ -1,4 +1,4 @@
-/* global document, window, requestAnimationFrame, PointerEvent, Event */
+/* global document, window, requestAnimationFrame, PointerEvent, Event, getComputedStyle */
 import assert from 'node:assert/strict';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -19,7 +19,9 @@ try {
     "import { FloeProvider } from '../dist/app.js';",
     "import { FloatingWindow } from '../dist/ui.js';",
     "import '../dist/styles.css';",
-    "render(() => <FloeProvider><FloatingWindow open title='Drag acceptance' onOpenChange={() => {}} defaultPosition={{x:180,y:140}} defaultSize={{width:420,height:300}} viewportInsets={{top:48,right:20,bottom:24,left:16}}><textarea aria-label='Draft' /></FloatingWindow></FloeProvider>,document.getElementById('root'));",
+    "import { createSignal } from 'solid-js';",
+    "const [open, setOpen] = createSignal(true); window.setWindowOpen = setOpen; window.exits = 0;",
+    "render(() => <FloeProvider><FloatingWindow open={open()} title='Drag acceptance' onOpenChange={setOpen} onExitComplete={() => window.exits++} defaultPosition={{x:180,y:140}} defaultSize={{width:420,height:300}} viewportInsets={{top:48,right:20,bottom:24,left:16}}><textarea aria-label='Draft' /></FloatingWindow></FloeProvider>,document.getElementById('root'));",
   ].join(' '));
   server = await createServer({ configFile: false, root: resolve(root, 'packages/core'), plugins: [solid()],
     optimizeDeps: { entries: [resolve(fixture, 'index.html')] }, server: { host: '127.0.0.1', port: 0 } });
@@ -49,6 +51,43 @@ try {
           return rect.left >= 15.5 && rect.top >= 47.5 && rect.right <= window.innerWidth - 19.5 && rect.bottom <= window.innerHeight - 23.5;
         });
       };
+      await reset();
+      await page.evaluate(() => window.setWindowOpen(false));
+      await panel.waitFor({ state: 'detached' });
+      const motion = await page.evaluate(async () => {
+        const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+        window.setWindowOpen(true);
+        await frame();
+        const root = document.querySelector('[data-floe-geometry-surface="floating-window"]');
+        const surface = root.firstElementChild;
+        const draft = surface.querySelector('textarea');
+        draft.value = 'Retained during reversal';
+        const transitions = root.getAnimations({ subtree: true });
+        const sample = (time) => {
+          for (const animation of transitions) animation.currentTime = time;
+          const body = draft.getBoundingClientRect();
+          return { x: body.x, y: body.y, w: body.width, edge: parseFloat(getComputedStyle(root, '::before').left),
+            opacity: Number(getComputedStyle(root).opacity), clip: getComputedStyle(surface).clipPath };
+        };
+        const first = sample(0);
+        const middle = sample(50);
+        const late = sample(100);
+        window.setWindowOpen(false);
+        const inert = root.inert;
+        await frame();
+        const retained = root.isConnected;
+        window.setWindowOpen(true);
+        await frame();
+        return { first, middle, late, inert, retained, exits: window.exits,
+          resumed: !root.inert && root.isConnected && draft.value === 'Retained during reversal' };
+      });
+      assert.ok(motion.inert && motion.retained && motion.resumed, JSON.stringify(motion));
+      assert.equal(motion.exits, 1);
+      assert.ok(motion.first.edge > motion.middle.edge && motion.middle.edge > motion.late.edge, JSON.stringify(motion));
+      assert.ok(Math.abs(motion.middle.opacity - .5) < .04 && Math.abs(motion.late.opacity - .82) < .04);
+      assert.notEqual(motion.first.clip, motion.middle.clip);
+      for (const key of ['x', 'y', 'w']) assert.equal(motion.first[key], motion.late[key]);
+      console.log(engine.name() + ': window reveal', motion);
       for (const direction of ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']) {
         await reset();
         const handle = panel.locator('[data-floe-floating-window-resize-handle="' + direction + '"]');

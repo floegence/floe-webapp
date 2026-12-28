@@ -407,7 +407,7 @@ try {
         assert.equal(standard.radius, standard.radiusToken);
         assert.equal(standard.titleHeight, 32);
         assert.equal(standard.titleFontSize, '12px');
-        assert.equal(standard.transition, 'opacity, transform');
+        assert.equal(standard.transition, 'opacity, clip-path');
       });
     }
   }

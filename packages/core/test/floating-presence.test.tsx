@@ -285,6 +285,19 @@ describe('createFloatingPresence', () => {
       expect(presence.mounted()).toBe(false);
     });
 
+    it('does not finish an exit on the cancelled entrance it supersedes', async () => {
+      const presence = createElementPresence();
+      vi.runOnlyPendingTimers();
+      await Promise.resolve();
+      presence.setOpen(false);
+      await Promise.resolve();
+      presence.element.dispatchEvent(transition('transitioncancel', 'opacity'));
+      expect(presence.mounted()).toBe(true);
+      presence.element.dispatchEvent(transition('transitionrun', 'opacity'));
+      presence.element.dispatchEvent(transition('transitionend', 'opacity'));
+      expect(presence.mounted()).toBe(false);
+    });
+
     it('ignores transitions reported by descendants', async () => {
       const presence = createElementPresence();
       vi.runOnlyPendingTimers();

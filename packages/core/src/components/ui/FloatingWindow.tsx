@@ -37,6 +37,8 @@ export interface FloatingWindowProps {
   open: boolean;
   /** Callback when window open state changes */
   onOpenChange: (open: boolean) => void;
+  /** Release retained presentation after a completed exit. Reopening cancels it. */
+  onExitComplete?: () => void;
   /** Window title */
   title?: string;
   /** Decorative identity icon beside the title; excluded from the accessible name. */
@@ -122,6 +124,11 @@ export function FloatingWindow(props: FloatingWindowProps) {
     open: () => props.open,
     element: () => windowPanelRef,
   });
+  createEffect((wasMounted: boolean) => {
+    const mounted = windowPresence.mounted();
+    if (wasMounted && !mounted) untrack(() => props.onExitComplete?.());
+    return mounted;
+  }, false);
   let dragStartPos = { x: 0, y: 0 };
   let dragStartRect: FloatingWindowRect = { x: 0, y: 0, width: 0, height: 0 };
   let dragTitlebarHeight = 32;
@@ -486,7 +493,7 @@ export function FloatingWindow(props: FloatingWindowProps) {
 
   createEffect(() => {
     if (!props.open) {
-      setIsActive(false);
+      // The last painted header stays intact until the window has left.
       stopInteraction(false);
       return;
     }
@@ -651,6 +658,8 @@ export function FloatingWindow(props: FloatingWindowProps) {
             untrack(() => applyWindowRect(readCommittedRect()));
           }}
           data-floe-geometry-surface="floating-window"
+          data-floe-window-maximized={isMaximized() ? 'true' : undefined}
+          data-floe-window-interacting={isDragging() || isResizing() ? 'true' : undefined}
           data-floating-presence={windowPresence.state()}
           aria-hidden={windowPresence.exiting() || !boundaryVisible() ? 'true' : undefined}
           inert={windowPresence.exiting() || !boundaryVisible()}
