@@ -48,7 +48,9 @@ window.dispose=render(()=><App/>,document.getElementById('root'));
       noDiscovery: true,
       include: ['solid-js', 'solid-js/web', 'solid-js/store', 'clsx', 'tailwind-merge'],
     },
-    server: { host: '127.0.0.1', port: 0 },
+    // This fixture is immutable. Late file events from its creation must not
+    // reload the page between the stationary-pointer and hover assertions.
+    server: { host: '127.0.0.1', port: 0, watch: null, hmr: false },
   });
   await server.listen();
   browser = await chromium.launch({ headless: true });
