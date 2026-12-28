@@ -3,6 +3,7 @@
 ## 0.110.12
 
 - Floating windows reveal their edges around stationary text, keep the current header through dismissal and support releasing retained content with `onExitComplete`. Interrupted entrances no longer cut exits short.
+- The folder picker restores input focus before the next paint when its popup reopens during dismissal.
 
 ## 0.110.11
 

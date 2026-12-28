@@ -267,8 +267,9 @@ function NewFolderSection(props: PickerPanelProps & { source: FilesystemPickerDa
   onCleanup(() => { generation++; });
   createEffect(on(visible, open => {
     if (!open) return;
-    const frame = requestAnimationFrame(() => input?.focus());
-    onCleanup(() => cancelAnimationFrame(frame));
+    // A reversing popover keeps the input mounted and becomes interactive
+    // in this update. Focus after inert clears, before the next paint.
+    queueMicrotask(() => { if (visible()) input?.focus({ preventScroll: true }); });
   }));
   const cancel = () => { reset(); queueMicrotask(() => trigger?.focus()); };
   const create = async () => {
@@ -311,7 +312,7 @@ function NewFolderSection(props: PickerPanelProps & { source: FilesystemPickerDa
       </div>
       <div class="flex min-w-0 flex-col gap-1.5">
         <label for={nameId} class="text-xs font-medium">{copy().folderName}</label>
-        <Input id={nameId} aria-label={copy().folderName} ref={element => { input = element; queueMicrotask(() => { if (untrack(visible)) element.focus(); }); }}
+        <Input id={nameId} aria-label={copy().folderName} ref={input}
           value={name()} error={failure() ? pickerErrorMessage(props, failure()) : undefined}
           onInput={event => { setName(event.currentTarget.value); setFailure(null); }} disabled={props.disabled || busy()} />
       </div>
