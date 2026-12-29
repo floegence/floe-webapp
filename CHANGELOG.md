@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.110.16
+
+- Keep scrolled Activity Bar icons on the same axis as fixed actions. Activity and file views now use 2px overlay thumbs that widen to 4px on hover, keyboard focus or drag without moving content.
+
 ## 0.110.15
 
 - OverlayScrollbars keeps the full native scroll area available. Independent horizontal and vertical thumbs expand on hover, keyboard focus and drag, with reduced-motion and forced-color support.

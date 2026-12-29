@@ -1,6 +1,6 @@
 {
   "name": "@floegence/floe-webapp-core",
-  "version": "0.110.15",
+  "version": "0.110.16",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
