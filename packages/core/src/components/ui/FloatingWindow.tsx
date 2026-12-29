@@ -177,24 +177,27 @@ export function FloatingWindow(props: FloatingWindowProps) {
     sw: 'nesw-resize',
   };
 
-  const setGlobalInteractionStyles = (active: boolean, cursor: string) => {
-    if (!active) {
-      stopHotInteraction?.();
-      stopHotInteraction = null;
+  const beginInteractionStyles = (kind: 'drag' | 'resize', cursor: string) => {
+    stopHotInteraction?.();
+    const stop = startHotInteraction({ kind, cursor, lockDocumentStyles: false });
+    if (kind === 'drag') {
+      stopHotInteraction = stop;
       return;
     }
 
-    stopHotInteraction?.();
-    stopHotInteraction = startHotInteraction({
-      kind: mode === 'resize' ? 'resize' : 'drag',
-      cursor,
-      lockUserSelect: true,
-      // The titlebar declares its own cursor and travels with the pointer, so a
-      // document-wide lock shows nothing at the pointer while restyling the whole
-      // document. Resize handles are a few pixels wide and the pointer can leave
-      // them at the size limits, so they keep the lock.
-      lockDocumentStyles: mode !== 'drag',
+    // The pointer can leave the narrow handle at a size limit or cross an iframe.
+    // Cover hit testing for this gesture without restyling the document subtree.
+    const shield = document.createElement('div');
+    shield.setAttribute('aria-hidden', 'true');
+    Object.assign(shield.style, {
+      position: 'fixed', inset: '0', zIndex: '2147483647', cursor,
+      userSelect: 'none', webkitUserSelect: 'none', pointerEvents: 'auto',
     });
+    document.body.append(shield);
+    stopHotInteraction = () => {
+      shield.remove();
+      stop();
+    };
   };
 
   const applyWindowRect = (rect: FloatingWindowRect) => {
@@ -385,7 +388,8 @@ export function FloatingWindow(props: FloatingWindowProps) {
       setIsDragging(false);
       setIsResizing(false);
     });
-    setGlobalInteractionStyles(false, '');
+    stopHotInteraction?.();
+    stopHotInteraction = null;
     pointerSession = undefined;
     if (committedRect) {
       applyWindowRect(committedRect);
@@ -552,11 +556,10 @@ export function FloatingWindow(props: FloatingWindowProps) {
     dragStartPos = { x: e.clientX, y: e.clientY };
     dragStartRect = { ...liveRect };
     lastPointerPos = { x: e.clientX, y: e.clientY };
-    setGlobalInteractionStyles(true, 'grabbing');
+    beginInteractionStyles('drag', 'grabbing');
     startWindowPointerSession(e);
   };
 
-  // eslint-disable-next-line solid/reactivity -- This returns an event handler.
   const handleResizeStart = (handle: FloatingWindowResizeHandle) => (e: PointerEvent) => {
     if (!resizable() || isMaximized() || compact() || activePointerId !== null) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -571,7 +574,7 @@ export function FloatingWindow(props: FloatingWindowProps) {
     resizeStartPos = { x: e.clientX, y: e.clientY };
     resizeStartRect = { ...liveRect };
     lastPointerPos = { x: e.clientX, y: e.clientY };
-    setGlobalInteractionStyles(true, RESIZE_CURSORS[handle]);
+    beginInteractionStyles('resize', RESIZE_CURSORS[handle]);
     startWindowPointerSession(e);
   };
 
@@ -602,7 +605,7 @@ export function FloatingWindow(props: FloatingWindowProps) {
     pointerSession = startPointerSession({
       pointerEvent: event,
       // Keep click/double-click targeting on the titlebar while retaining capture.
-      captureEl: mode === 'drag' ? titlebarRef : windowRef,
+      captureEl: mode === 'drag' ? titlebarRef : (event.currentTarget as HTMLElement),
       onMove: handlePointerMove,
       onEnd: ({ commit, reason, snapshot }) => {
         lastPointerPos = { x: snapshot.latestClientX, y: snapshot.latestClientY };

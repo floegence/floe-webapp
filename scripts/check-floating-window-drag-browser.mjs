@@ -95,19 +95,49 @@ try {
           const rect = el.getBoundingClientRect();
           return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === el;
         }), direction + ': rounded panel must not clip the resize hit target');
+        const bodyStyle = await page.evaluate(() => {
+          document.body.style.cursor = 'crosshair';
+          document.body.style.userSelect = 'text';
+          return document.body.style.cssText;
+        });
         const before = await panel.boundingBox();
         const hit = await handle.boundingBox();
         const dx = direction.includes('e') ? 40 : direction.includes('w') ? -40 : 0;
         const dy = direction.includes('s') ? 30 : direction.includes('n') ? -30 : 0;
         await page.mouse.move(hit.x + hit.width / 2, hit.y + hit.height / 2);
         await page.mouse.down();
+        assert.equal(await page.evaluate(() => document.body.style.cssText), bodyStyle, 'resize must not invalidate inherited document styles');
+        const cursor = await handle.evaluate(el => getComputedStyle(el).cursor);
+        assert.deepEqual(await page.evaluate(() => {
+          const style = getComputedStyle(document.elementFromPoint(8, 8));
+          return [style.cursor, style.userSelect || style.webkitUserSelect];
+        }), [cursor, 'none'], direction + ': resize cursor survives leaving the handle');
         await page.mouse.move(hit.x + hit.width / 2 + dx, hit.y + hit.height / 2 + dy);
         await page.mouse.up();
         await settle();
+        assert.equal(await page.evaluate(() => getComputedStyle(document.elementFromPoint(8, 8)).cursor), 'crosshair');
         const after = await panel.boundingBox();
         assert.equal(after.width, before.width + Math.abs(dx), direction + ': horizontal resize follows pointer');
         assert.equal(after.height, before.height + Math.abs(dy), direction + ': vertical resize follows pointer');
         assert.equal(await page.locator('html').getAttribute('data-floe-hot-interaction'), null);
+      }
+      for (const reason of ['pointercancel', 'lostpointercapture', 'blur', 'close']) {
+        await reset();
+        const handle = panel.locator('[data-floe-floating-window-resize-handle="e"]');
+        const hit = await handle.boundingBox();
+        await page.mouse.move(hit.x + hit.width / 2, hit.y + hit.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(10, 10);
+        await settle();
+        assert.equal(await page.evaluate(() => getComputedStyle(document.elementFromPoint(10, 10)).cursor), 'ew-resize');
+        await handle.evaluate((el, reason) => {
+          if (reason === 'blur') window.dispatchEvent(new Event('blur'));
+          else if (reason === 'close') window.setWindowOpen(false);
+          else el.dispatchEvent(new PointerEvent(reason, { bubbles: true, pointerId: 1 }));
+        }, reason);
+        assert.equal(await page.locator('html').getAttribute('data-floe-hot-interaction'), null, reason);
+        assert.notEqual(await page.evaluate(() => getComputedStyle(document.elementFromPoint(10, 10)).cursor), 'ew-resize', reason);
+        await page.mouse.up();
       }
       for (const target of [{ x: -600, y: -600 }, { x: 1800, y: 1400 }]) {
         await reset();
