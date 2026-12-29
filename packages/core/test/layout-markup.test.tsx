@@ -38,6 +38,9 @@ describe('layout markup', () => {
       renderWithCoreProviders(() => <Shell topBarAccessory={accessory}>Body</Shell>),
       renderWithCoreProviders(() => <DisplayModePageShell topBarAccessory={accessory}>Body</DisplayModePageShell>),
     ]) {
+      for (const region of ['row', 'brand', 'actions']) {
+        expect(html).toContain('data-floe-top-bar-region="' + region + '"');
+      }
       expect(html).toContain('data-floe-top-bar-accessory');
       expect(html).toContain('aria-label="Status"');
       expect(html).not.toContain('<kbd');

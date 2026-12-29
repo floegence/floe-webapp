@@ -36,9 +36,9 @@ export function TopBar(props: TopBarProps) {
       style={{ 'background-color': 'var(--activity-bar)', 'border-bottom-color': 'var(--top-bar-border)' }}
       aria-label={props.ariaLabel}
     >
-      <div class="h-10 flex items-center gap-1.5 px-2 sm:gap-3 sm:px-2.5">
+      <div data-floe-top-bar-region="row" class="h-10 flex items-center gap-1.5 px-2 sm:gap-3 sm:px-2.5">
         {/* Logo */}
-        <div class="flex items-center gap-2 flex-shrink-0">
+        <div data-floe-top-bar-region="brand" class="flex items-center gap-2 flex-shrink-0">
           {props.logo || (
             <div class="w-6 h-6 rounded-xs bg-primary flex items-center justify-center text-primary-foreground text-xs font-bold">
               F
@@ -80,7 +80,7 @@ export function TopBar(props: TopBarProps) {
         </Show>
 
         {/* Actions */}
-        <div class="ms-auto flex items-center gap-1">{props.actions}</div>
+        <div data-floe-top-bar-region="actions" class="ms-auto flex items-center gap-1">{props.actions}</div>
       </div>
     </header>
   );

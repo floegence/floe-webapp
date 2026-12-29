@@ -51,6 +51,8 @@ export interface DropdownProps {
   onOpenChange?: (open: boolean) => void;
   trigger: JSX.Element;
   triggerClass?: string;
+  /** Class for the portaled root menu, independent of the trigger and submenus. */
+  menuClass?: string;
   triggerAriaLabel?: string;
   triggerAriaLabelledBy?: string;
   triggerAriaDescribedBy?: string;
@@ -326,7 +328,8 @@ export function Dropdown(props: DropdownProps) {
               'bg-popover text-popover-foreground p-1',
               'rounded-group border border-[var(--floe-line)]',
               'shadow-[var(--floe-elevation-float)]',
-              'floe-floating-presence floe-floating-menu'
+              'floe-floating-presence floe-floating-menu',
+              props.menuClass
             )}
             data-floe-dropdown={dropdownId}
             data-floating-presence={menuPresence.state()}

@@ -21,7 +21,7 @@ const scale = Number(new URLSearchParams(location.search).get('scale'));
 render(() => <div data-testid="boundary" data-floe-dialog-surface-host={scale ? 'true' : undefined}
   style={{position:'relative',width:scale?'480px':'320px',height:scale?'800px':'568px',transform:scale?'scale('+scale+')':undefined,'transform-origin':'top left'}}>
   <div style={{position:'absolute',left:scale?'200px':'160px',top:scale?'560px':'160px'}}>
-    <Dropdown trigger={<span>Filters</span>} triggerAriaLabel="Filters" onSelect={() => {}}
+    <Dropdown menuClass="filter-menu" trigger={<span>Filters</span>} triggerAriaLabel="Filters" onSelect={() => {}}
       items={[{id:'category',label:'Category',children:Array.from({length:14},(_,i)=>({id:String(i),label:'Category '+i}))},
         {id:'source',label:'Source'},{id:'state',label:'State'}]} />
   </div>
@@ -60,6 +60,8 @@ render(() => <div data-testid="boundary" data-floe-dialog-surface-host={scale ? 
       await page.keyboard.press('ArrowRight');
       const child = page.getByRole('menu').nth(1);
       await child.waitFor();
+      assert(await parent.evaluate(el => el.classList.contains('filter-menu')));
+      assert(!await child.evaluate(el => el.classList.contains('filter-menu')));
       await page.waitForFunction(() => [...document.querySelectorAll('[role=menu]')].every(menu => menu.dataset.floatingPresence === 'open'));
       await child.evaluate(async element => {
         await new Promise(resolve => requestAnimationFrame(resolve));
