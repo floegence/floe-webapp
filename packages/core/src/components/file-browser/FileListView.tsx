@@ -1,4 +1,5 @@
 import { For, Show, untrack, createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
+import { OverlayScrollbars } from '../ui/PersistentHorizontalScrollbar';
 import { Skeleton } from '../loading/Skeleton';
 import { cn } from '../../utils/cn';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -23,6 +24,8 @@ import { isPrimaryModKeyPressed } from '../../utils/keybind';
 
 export interface FileListViewProps {
   class?: string;
+  /** Accessible name of the native file viewport's scroll controls. */
+  scrollLabel?: string;
   /** No successful directory result exists yet. Do not set during background refresh. */
   initializing?: boolean;
   /** Instance ID for drag operations */
@@ -502,6 +505,11 @@ export function FileListView(props: FileListViewProps) {
         onScroll={virtual.onScroll}
         onPointerDown={marquee.onPointerDown}
       >
+        <OverlayScrollbars
+          viewport={scrollEl ?? undefined}
+          horizontalLabel={props.scrollLabel ?? 'Files'}
+          verticalLabel={props.scrollLabel ?? 'Files'}
+        />
         <Show
           when={!props.initializing}
           fallback={

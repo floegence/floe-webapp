@@ -6,6 +6,7 @@ import { deferAfterPaint } from '../../utils/defer';
 import { isPrimaryModKeyPressed } from '../../utils/keybind';
 import { FileBrowserProvider, useFileBrowser } from './FileBrowserContext';
 import { SidebarPane } from '../layout/SidebarPane';
+import { OverlayScrollbars } from '../ui/PersistentHorizontalScrollbar';
 import { DirectoryTree } from './DirectoryTree';
 import { FileListView } from './FileListView';
 import { FileGridView } from './FileGridView';
@@ -160,7 +161,7 @@ function FileBrowserInner(props: FileBrowserInnerProps) {
   const instanceId = () => props.instanceId ?? `filebrowser-${Math.random().toString(36).slice(2, 9)}`;
   let filterInputRef: HTMLInputElement | undefined;
   let mainScrollContainerRef: HTMLElement | null = null;
-  let sidebarScrollContainerRef: HTMLElement | null = null;
+  const [sidebarViewport, setSidebarViewport] = createSignal<HTMLElement>();
 
   // Register this instance with the drag context
   onMount(() => {
@@ -172,7 +173,7 @@ function FileBrowserInner(props: FileBrowserInnerProps) {
       files: ctx.files,
       onDragMove: props.onDragMove,
       getScrollContainer: () => mainScrollContainerRef,
-      getSidebarScrollContainer: () => sidebarScrollContainerRef,
+      getSidebarScrollContainer: () => sidebarViewport() ?? null,
       optimisticRemove: ctx.optimisticRemove,
       optimisticInsert: ctx.optimisticInsert,
     };
@@ -262,9 +263,14 @@ function FileBrowserInner(props: FileBrowserInnerProps) {
           onClose={ctx.toggleSidebar}
           onResizeStart={beginSidebarResize}
           onResizeEnd={commitSidebarResize}
-          bodyRef={(el) => { sidebarScrollContainerRef = el; }}
+          bodyRef={setSidebarViewport}
           bodyClass="py-1"
         >
+          <OverlayScrollbars
+            viewport={sidebarViewport()}
+            horizontalLabel="Explorer"
+            verticalLabel="Explorer"
+          />
           <DirectoryTree
             instanceId={instanceId()}
             enableDragDrop={isDragEnabled()}

@@ -1,7 +1,23 @@
 import { createSignal } from 'solid-js';
 import { OverlayScrollbars, PersistentHorizontalScrollbar } from '../../src/components/ui';
+import { ActivityBar } from '../../src/components/layout/ActivityBar';
 import { render } from 'solid-js/web';
 import '../../src/styles/globals.css';
+
+function RailFixture() {
+  const item = (id: string) => ({ id, label: id, icon: () => <svg width="20" height="20" /> });
+  return (
+    <div class="flex" style={{ height: '320px' }}>
+      <ActivityBar
+        ariaLabel="Navigation"
+        activeId="files"
+        onActiveChange={() => {}}
+        items={['files', 'terminal', 'docs', 'apps', 'more'].map(item)}
+        bottomItems={['switch', 'settings'].map(item)}
+      />
+    </div>
+  );
+}
 
 function Fixture() {
   const standalone = location.search === '?standalone';
@@ -46,4 +62,7 @@ function Fixture() {
     </>
   );
 }
-render(() => <Fixture />, document.getElementById('root')!);
+render(
+  () => (location.search === '?rail' ? <RailFixture /> : <Fixture />),
+  document.getElementById('root')!
+);

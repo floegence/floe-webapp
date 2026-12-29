@@ -1,4 +1,4 @@
-/* global document, getComputedStyle */
+/* global document, getComputedStyle, requestAnimationFrame */
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL, URL } from 'node:url';
@@ -25,7 +25,10 @@ await server.listen();
 let browser;
 try {
   const engine = process.argv.includes('--webkit') ? webkit : chromium;
-  browser = await engine.launch({ headless: true });
+  browser = await engine.launch({
+    headless: true,
+    ...(engine === chromium && { ignoreDefaultArgs: ['--hide-scrollbars'] }),
+  });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = [];
   let navigations = 0;
@@ -33,9 +36,52 @@ try {
   page.on('framenavigated', (frame) => {
     if (frame === page.mainFrame()) navigations += 1;
   });
-  await page.goto(
-    `http://127.0.0.1:${server.httpServer.address().port}/test/browser/persistent-scrollbar.html`
-  );
+  const fixture = `http://127.0.0.1:${server.httpServer.address().port}/test/browser/persistent-scrollbar.html`;
+  await page.goto(fixture + '?rail');
+  const rail = page.locator('nav');
+  await rail.waitFor();
+  for (const width of [40, 56]) {
+    for (const height of [460, 195]) {
+      const geometry = await rail.evaluate(
+        async (el, { width, height }) => {
+          el.style.width = width + 'px';
+          el.style.height = height + 'px';
+          const list = el.firstElementChild;
+          list.scrollTop = list.scrollHeight;
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          const center = (node) => {
+            const rect = node.getBoundingClientRect();
+            return rect.x + rect.width / 2;
+          };
+          return {
+            size: [list.clientWidth, list.clientHeight, list.scrollHeight],
+            overflow: list.scrollHeight > list.clientHeight,
+            gutter: list.offsetWidth - list.clientWidth,
+            centers: [...el.querySelectorAll('button, button > svg, button > span')].map(center),
+            axis: el.getBoundingClientRect().x + el.clientWidth / 2,
+          };
+        },
+        { width, height }
+      );
+      assert.equal(geometry.centers.length, 21, 'measure buttons, icons and selection plates');
+      assert.equal(geometry.overflow, height === 195);
+      assert.ok(
+        geometry.centers.every((x) => Math.abs(x - geometry.axis) < 0.5),
+        JSON.stringify(geometry)
+      );
+      assert.equal(geometry.gutter, 0);
+      const control = rail.getByRole('scrollbar', { name: 'Navigation' });
+      assert.equal(await control.count(), Number(geometry.overflow));
+      if (geometry.overflow) {
+        assert.equal((await control.boundingBox()).width, 8);
+        await control.press('Home');
+        assert.equal(await rail.evaluate((el) => el.firstElementChild.scrollTop), 0);
+        await control.press('End');
+        assert.ok(await rail.evaluate((el) => el.firstElementChild.scrollTop > 0));
+      }
+    }
+  }
+  await page.goto(fixture);
   const bar = page.getByRole('scrollbar', { name: 'Scroll content horizontally' });
   const viewport = page.locator('#viewport');
   const left = () => viewport.evaluate((el) => el.scrollLeft);
@@ -89,14 +135,15 @@ try {
         el.getBoundingClientRect();
         await Promise.all(el.getAnimations().map((animation) => animation.finished));
       });
-    assert.equal(await thickness(), 4);
+    assert.equal(await track.evaluate((el) => Math.min(el.clientHeight, el.clientWidth)), 12);
+    assert.equal(await thickness(), 2);
     await thumb.hover();
     await settled();
-    assert.equal(await thickness(), 8);
+    assert.equal(await thickness(), 4);
     assert.deepEqual(await geometry(), before);
     await page.mouse.move(180, 80);
     await settled();
-    assert.equal(await thickness(), 4);
+    assert.equal(await thickness(), 2);
     assert.deepEqual(await trackBoxes(), tracks);
   }
   await vertical.hover();
@@ -217,7 +264,7 @@ try {
   await page.getByRole('button', { name: 'Toggle content width' }).click();
   await bar.waitFor({ state: 'detached' });
   assert.equal(await viewport.locator('.floe-scrollbar-overlay').count(), 0);
-  assert.equal(navigations, 1, 'dependency optimization does not reload the test page');
+  assert.equal(navigations, 2, 'dependency optimization does not reload the test page');
   await page.goto(page.url() + '?standalone');
   await bar.waitFor();
   await bar.focus();

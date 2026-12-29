@@ -2,6 +2,7 @@ import { type Component, For, Show, createMemo, onCleanup, onMount, untrack, typ
 import { Dynamic } from 'solid-js/web';
 import { cn } from '../../utils/cn';
 import { deferNonBlocking } from '../../utils/defer';
+import { OverlayScrollbars } from '../ui/PersistentHorizontalScrollbar';
 import { Tooltip } from '../ui/Tooltip';
 import { createBarReorder, createBarLayoutMotion } from './barReorder';
 import { resolveActivityBarClick, type ActivityBarCollapseBehavior } from './activityBarBehavior';
@@ -115,6 +116,7 @@ export function ActivityBar(props: ActivityBarProps) {
     >
       {/* Top items */}
       <div ref={rail} class="flex flex-1 flex-col min-h-0 overflow-y-auto overflow-x-hidden">
+        <OverlayScrollbars viewport={rail} verticalLabel={props.ariaLabel ?? 'Activity'} />
         <For each={props.items.map(item => item.id)}>
           {(id) => {
             const item = createMemo<ActivityBarItem>(previous => itemByID().get(id) ?? previous!,

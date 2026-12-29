@@ -1769,6 +1769,11 @@
 [data-floe-overlay-scroll-viewport] { scrollbar-width: none; scrollbar-gutter: auto; }
 [data-floe-overlay-scroll-viewport]::-webkit-scrollbar { display: none; }
 .floe-scrollbar-overlay {
+  /* Keep the full hit area. Only the ink changes on interaction. */
+  --floe-scrollbar-ink: 25%;
+  --floe-scrollbar-active-ink: 46%;
+  --floe-scrollbar-padding: 5px;
+  --floe-scrollbar-active-padding: 4px;
   position: sticky;
   top: 0;
   left: 0;
@@ -1776,6 +1781,11 @@
   height: 0;
   pointer-events: none;
 }
+[data-floe-shell-slot="activity-bar"] .floe-scrollbar-overlay {
+  --floe-scrollbar-padding: 3px;
+  --floe-scrollbar-active-padding: 2px;
+}
+[data-floe-shell-slot="activity-bar"] .floe-vertical-scrollbar { width: 8px; }
 .floe-scrollbar-overlay > div { position: absolute; inset: 0 0 auto; }
 .floe-scrollbar {
   position: relative;
@@ -1797,17 +1807,17 @@
   inset: 0;
   cursor: grab;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--foreground) 34%, transparent);
+  background: color-mix(in srgb, var(--foreground) var(--floe-scrollbar-ink, 34%), transparent);
   background-clip: content-box;
   transition: padding 150ms var(--floe-ease-out, ease-out), background-color 150ms ease-out;
 }
-.floe-horizontal-scrollbar-thumb { padding-block: 4px; }
-.floe-vertical-scrollbar-thumb { padding-inline: 4px; }
+.floe-horizontal-scrollbar-thumb { padding-block: var(--floe-scrollbar-padding, 4px); }
+.floe-vertical-scrollbar-thumb { padding-inline: var(--floe-scrollbar-padding, 4px); }
 .floe-scrollbar:is(:hover, :focus-visible, [data-dragging]) .floe-scrollbar-thumb {
-  background-color: color-mix(in srgb, var(--foreground) 55%, transparent);
+  background-color: color-mix(in srgb, var(--foreground) var(--floe-scrollbar-active-ink, 55%), transparent);
 }
-.floe-scrollbar:is(:hover, :focus-visible, [data-dragging]) .floe-horizontal-scrollbar-thumb { padding-block: 2px; }
-.floe-scrollbar:is(:hover, :focus-visible, [data-dragging]) .floe-vertical-scrollbar-thumb { padding-inline: 2px; }
+.floe-scrollbar:is(:hover, :focus-visible, [data-dragging]) .floe-horizontal-scrollbar-thumb { padding-block: var(--floe-scrollbar-active-padding, 2px); }
+.floe-scrollbar:is(:hover, :focus-visible, [data-dragging]) .floe-vertical-scrollbar-thumb { padding-inline: var(--floe-scrollbar-active-padding, 2px); }
 .floe-scrollbar[data-dragging] .floe-scrollbar-thumb {
   cursor: grabbing;
   background-color: color-mix(in srgb, var(--foreground) 68%, transparent);

@@ -1,4 +1,5 @@
 import { For, Show, untrack, createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
+import { OverlayScrollbars } from '../ui/PersistentHorizontalScrollbar';
 import { Skeleton } from '../loading/Skeleton';
 import { cn } from '../../utils/cn';
 import { useResizeObserver } from '../../hooks/useResizeObserver';
@@ -20,6 +21,8 @@ import { isPrimaryModKeyPressed } from '../../utils/keybind';
 
 export interface FileGridViewProps {
   class?: string;
+  /** Accessible name of the native file viewport's scroll controls. */
+  scrollLabel?: string;
   /** No successful directory result exists yet. Do not set during background refresh. */
   initializing?: boolean;
   /** Instance ID for drag operations */
@@ -229,6 +232,11 @@ export function FileGridView(props: FileGridViewProps) {
       onScroll={virtualRows.onScroll}
       onPointerDown={marquee.onPointerDown}
     >
+      <OverlayScrollbars
+        viewport={scrollEl ?? undefined}
+        horizontalLabel={props.scrollLabel ?? 'Files'}
+        verticalLabel={props.scrollLabel ?? 'Files'}
+      />
       <div class="p-3">
         <div class="h-0 overflow-hidden" aria-hidden="true">
           <div ref={(el) => setMeasureEl(el)} class="w-full h-28 gap-2" />

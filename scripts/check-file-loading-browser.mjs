@@ -107,7 +107,15 @@ try {
         visible: columns * (Math.ceil(rect.height / pitch) + 1),
       };
     });
+    const track = page.locator('[data-floe-vertical-scrollbar]');
+    assert.equal(await track.count(), 1, mode + ' has one overlay on the virtual scrollport');
+    assert.equal(await page.locator('[data-floe-horizontal-scrollbar]').count(), 0);
+    assert.ok(await track.evaluate(el => {
+      const viewport = document.getElementById(el.getAttribute('aria-controls'));
+      return viewport.contains(el) && viewport.clientWidth === viewport.offsetWidth;
+    }));
     await scroll(25000);
+    assert.equal(await track.getAttribute('aria-valuenow'), '25000');
     const down = await metrics();
     assert.ok(down.after >= down.height * 2 && down.before >= down.height, JSON.stringify(down));
     assert.ok(down.count <= down.visible + 240);

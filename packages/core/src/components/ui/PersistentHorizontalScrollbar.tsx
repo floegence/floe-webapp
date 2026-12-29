@@ -26,7 +26,8 @@ export interface PersistentHorizontalScrollbarProps extends ScrollbarAttributes 
 export interface OverlayScrollbarsProps extends ScrollbarAttributes {
   /** Render as the first child of this native block scroll container. */
   viewport: HTMLElement | undefined;
-  horizontalLabel: string;
+  /** Omit for a vertical-only viewport with clipped horizontal content. */
+  horizontalLabel?: string;
   verticalLabel: string;
 }
 
@@ -53,6 +54,8 @@ function createScrollMetrics(viewport: () => HTMLElement | undefined, marker: st
   createEffect(() => {
     const el = viewport();
     if (!el) return sync();
+    // Leave native controls intact when the viewport cannot be observed.
+    if (typeof ResizeObserver === 'undefined') return;
     const previous = el.getAttribute(marker);
     if (!el.id) el.id = generatedId;
     el.setAttribute(marker, 'true');
@@ -243,10 +246,10 @@ export function OverlayScrollbars(allProps: OverlayScrollbarsProps) {
     'class',
   ]);
   const metrics = createScrollMetrics(() => props.viewport, 'data-floe-overlay-scroll-viewport');
-  const wide = () => metrics.horizontal().maximum > 0;
+  const wide = () => metrics.horizontal().maximum > 0 && props.horizontalLabel;
   const tall = () => metrics.vertical().maximum > 0;
   return (
-    <Show when={(wide() || tall()) && props.viewport}>
+    <Show when={(Boolean(wide()) || tall()) && props.viewport}>
       {(viewport) => (
         <div
           {...rest}
@@ -255,12 +258,14 @@ export function OverlayScrollbars(allProps: OverlayScrollbarsProps) {
         >
           <div style={{ height: `${metrics.height()}px` }}>
             <Show when={wide()}>
-              <Scrollbar
-                viewport={viewport()}
-                metrics={metrics.horizontal()}
-                sync={metrics.sync}
-                label={props.horizontalLabel}
-              />
+              {(label) => (
+                <Scrollbar
+                  viewport={viewport()}
+                  metrics={metrics.horizontal()}
+                  sync={metrics.sync}
+                  label={label()}
+                />
+              )}
             </Show>
             <Show when={tall()}>
               <Scrollbar
