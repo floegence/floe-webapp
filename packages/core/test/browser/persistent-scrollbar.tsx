@@ -1,9 +1,10 @@
 import { createSignal } from 'solid-js';
-import { PersistentHorizontalScrollbar } from '../../src/components/ui';
+import { OverlayScrollbars, PersistentHorizontalScrollbar } from '../../src/components/ui';
 import { render } from 'solid-js/web';
 import '../../src/styles/globals.css';
 
 function Fixture() {
+  const standalone = location.search === '?standalone';
   const [wide, setWide] = createSignal(true);
   const [scaled, setScaled] = createSignal(false);
   const [viewport, setViewport] = createSignal<HTMLDivElement>();
@@ -24,14 +25,23 @@ function Fixture() {
           ref={setViewport}
           style={{ height: '240px', overflow: 'auto' }}
         >
+          {!standalone && (
+            <OverlayScrollbars
+              viewport={viewport()}
+              horizontalLabel="Scroll content horizontally"
+              verticalLabel="Scroll content vertically"
+            />
+          )}
           <div style={{ width: wide() ? '1800px' : '100%', height: '900px' }}>
             Long selectable content
           </div>
         </div>
-        <PersistentHorizontalScrollbar
-          viewport={viewport()}
-          aria-label="Scroll content horizontally"
-        />
+        {standalone && (
+          <PersistentHorizontalScrollbar
+            viewport={viewport()}
+            aria-label="Scroll content horizontally"
+          />
+        )}
       </div>
     </>
   );

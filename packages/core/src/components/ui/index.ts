@@ -349,6 +349,8 @@ export { SurfaceAnchoredLayer, type SurfaceAnchoredLayerProps } from './SurfaceA
 export { WindowTabs } from './WindowTabs';
 
 export {
+  OverlayScrollbars,
+  type OverlayScrollbarsProps,
   PersistentHorizontalScrollbar,
   type PersistentHorizontalScrollbarProps,
 } from './PersistentHorizontalScrollbar';

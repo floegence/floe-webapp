@@ -385,6 +385,8 @@
     "NoteBlock",
     "NumberInput",
     "NumberInputProps",
+    "OverlayScrollbars",
+    "OverlayScrollbarsProps",
     "Pagination",
     "PaginationProps",
     "PaginationSize",

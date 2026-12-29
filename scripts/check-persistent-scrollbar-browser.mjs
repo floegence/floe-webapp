@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL, URL } from 'node:url';
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 
 const require = createRequire(new URL('../packages/core/package.json', import.meta.url));
 const { createServer } = await import(pathToFileURL(require.resolve('vite')).href);
@@ -24,7 +24,8 @@ const server = await createServer({
 await server.listen();
 let browser;
 try {
-  browser = await chromium.launch({ headless: true });
+  const engine = process.argv.includes('--webkit') ? webkit : chromium;
+  browser = await engine.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = [];
   let navigations = 0;
@@ -53,17 +54,100 @@ try {
     maximum: el.scrollWidth - el.clientWidth,
     width: el.clientWidth,
   }));
+  const geometry = () =>
+    viewport.evaluate((el) => ({
+      gutterX: el.offsetWidth - el.clientWidth - 4,
+      gutterY: el.offsetHeight - el.clientHeight - 4,
+      width: el.clientWidth,
+      height: el.clientHeight,
+      content: el.lastElementChild.getBoundingClientRect().toJSON(),
+    }));
+  const before = await geometry();
+  const vertical = page.getByRole('scrollbar', { name: 'Scroll content vertically' });
+  await vertical.waitFor();
+  const trackBoxes = async () => [await bar.boundingBox(), await vertical.boundingBox()];
+  const tracks = await trackBoxes();
+  const region = await viewport.boundingBox();
+  assert.ok(tracks[0].y + tracks[0].height <= region.y + region.height);
+  assert.ok(tracks[1].x + tracks[1].width <= region.x + region.width);
+  assert.ok(tracks[0].x + tracks[0].width <= tracks[1].x, 'axes never share a hit target');
+  for (const track of [bar, vertical]) {
+    assert.equal(
+      await track.evaluate((el) => getComputedStyle(el).backgroundColor),
+      'rgba(0, 0, 0, 0)'
+    );
+    const thumb = track.locator('.floe-scrollbar-thumb');
+    const thickness = () =>
+      thumb.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return el.parentElement.getAttribute('aria-orientation') === 'vertical'
+          ? el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+          : el.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+      });
+    const settled = () =>
+      thumb.evaluate(async (el) => {
+        el.getBoundingClientRect();
+        await Promise.all(el.getAnimations().map((animation) => animation.finished));
+      });
+    assert.equal(await thickness(), 4);
+    await thumb.hover();
+    await settled();
+    assert.equal(await thickness(), 8);
+    assert.deepEqual(await geometry(), before);
+    await page.mouse.move(180, 80);
+    await settled();
+    assert.equal(await thickness(), 4);
+    assert.deepEqual(await trackBoxes(), tracks);
+  }
+  await vertical.hover();
+  await page.mouse.wheel(0, 50);
+  await page.waitForFunction(() => document.querySelector('#viewport').scrollTop > 0);
+  await vertical.focus();
+  await page.keyboard.press('End');
+  assert.equal(
+    await viewport.evaluate((el) => el.scrollTop),
+    Number(await vertical.getAttribute('aria-valuemax'))
+  );
+  assert.deepEqual(await trackBoxes(), tracks, 'padding and scrolling do not shift controls');
+  await page.keyboard.press('Home');
+  assert.equal(await viewport.evaluate((el) => el.scrollTop), 0);
+  assert.equal(before.gutterX, 0, 'vertical overflow must not reserve a gutter');
+  assert.equal(before.gutterY, 0, 'horizontal overflow must not reserve a gutter');
+  assert.equal(await vertical.getAttribute('aria-controls'), 'viewport');
   const nativeEnd = await viewport.evaluate((el) => {
-    el.scrollLeft = Number.MAX_SAFE_INTEGER;
+    el.scrollLeft = el.scrollWidth;
     const end = el.scrollLeft;
     el.scrollLeft = 0;
     return end;
   });
   for (const scaled of [false, true]) {
     if (scaled) await page.getByRole('button', { name: 'Toggle scale' }).click();
+    const verticalBox = await vertical.boundingBox();
+    const verticalThumb = await vertical
+      .locator('[data-floe-vertical-scrollbar-thumb]')
+      .boundingBox();
+    const centerX = verticalBox.x + verticalBox.width / 2;
+    await page.mouse.move(centerX, verticalThumb.y + verticalThumb.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(centerX - 40, verticalBox.y + verticalBox.height / 2, { steps: 8 });
+    assert.equal(await vertical.getAttribute('data-dragging'), 'true');
+    await page.mouse.up();
+    assert.equal(await vertical.getAttribute('data-dragging'), null);
+    const midpoint = Number(await vertical.getAttribute('aria-valuemax')) / 2;
+    assert.ok(
+      Math.abs((await viewport.evaluate((el) => el.scrollTop)) - midpoint) < 8,
+      'vertical drag outside the track'
+    );
+    await page.keyboard.press('Home');
+    const originalTracks = await trackBoxes();
     await bar.focus();
     await page.keyboard.press('End');
     assert.equal(await left(), nativeEnd);
+    assert.deepEqual(
+      await trackBoxes(),
+      originalTracks,
+      'the horizontal endpoint keeps both controls fixed'
+    );
     await page.keyboard.press('Home');
     assert.equal(await left(), 0);
     await page.keyboard.press('ArrowRight');
@@ -83,7 +167,10 @@ try {
       { steps: 8 }
     );
     await page.mouse.up();
-    assert.ok(Math.abs((await left()) - metrics.maximum / 2) < 8, 'thumb drag honors rendered canvas scale');
+    assert.ok(
+      Math.abs((await left()) - metrics.maximum / 2) < 8,
+      'thumb drag honors rendered canvas scale'
+    );
     await page.mouse.click(trackBox.x + trackBox.width - 2, trackBox.y + trackBox.height / 2);
     assert.ok((await left()) > metrics.maximum - 20, 'track click reaches the content end');
   }
@@ -114,15 +201,33 @@ try {
       .evaluate((el) => getComputedStyle(el).transitionDuration),
     '0s'
   );
-  await page.emulateMedia({ forcedColors: 'active' });
-  assert.notEqual(
-    await bar.evaluate((el) => getComputedStyle(el).backgroundColor),
-    'rgba(0, 0, 0, 0)'
-  );
-  assert.deepEqual(errors, []);
+  if (engine === chromium) {
+    await page.emulateMedia({ forcedColors: 'active' });
+    assert.equal(
+      await bar
+        .locator('.floe-scrollbar-thumb')
+        .evaluate((el) => getComputedStyle(el).forcedColorAdjust),
+      'none'
+    );
+  }
+  await viewport.evaluate((el) => {
+    el.lastElementChild.style.height = '60px';
+  });
+  await vertical.waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Toggle content width' }).click();
+  await bar.waitFor({ state: 'detached' });
+  assert.equal(await viewport.locator('.floe-scrollbar-overlay').count(), 0);
   assert.equal(navigations, 1, 'dependency optimization does not reload the test page');
+  await page.goto(page.url() + '?standalone');
+  await bar.waitFor();
+  await bar.focus();
+  await page.keyboard.press('End');
+  assert.equal(await left(), Number(await bar.getAttribute('aria-valuemax')));
+  assert.equal(await vertical.count(), 0);
+  assert.deepEqual(errors, []);
   console.log(
-    'Persistent scrollbar passed: overflow lifecycle, native scroll sync, keyboard, track, scaled drag, reduced motion and forced colors.'
+    engine.name(),
+    'passed overlay geometry, hover, native wheel, keyboard, scaled drag, reduced motion and standalone controls.'
   );
 } finally {
   await browser?.close();
