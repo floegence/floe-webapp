@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.110.14
+
+- Floating window resizing keeps its directional cursor across size limits without changing inherited document styles.
+- Top bars expose stable row, brand and actions regions. Dropdowns accept a separate menuClass for their portaled root menu.
+
 ## 0.110.13
 
 - HTML previews now run embedded WebAssembly while keeping JavaScript string evaluation blocked. A localized status reports browser policy violations, script errors and unhandled rejections without exposing page content.
