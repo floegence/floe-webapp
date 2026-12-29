@@ -144,7 +144,9 @@ render(()=><App/>,document.getElementById('root'));
     root,
     plugins: [solid()],
     optimizeDeps: { entries: [resolve(fixture, 'index.html')] },
-    server: { host: '127.0.0.1', port: 0 },
+    // The fixture is immutable. Late creation events must not reload the
+    // graph and dispose its layout engine during the initial layout.
+    server: { host: '127.0.0.1', port: 0, watch: null, hmr: false },
   });
   await server.listen();
   browser = await chromium.launch({ headless: true });
