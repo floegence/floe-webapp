@@ -27,6 +27,8 @@ describe('Markdown media display boundary', () => {
     const html = sandboxedMarkdownHtml('<meta http-equiv="Content-Security-Policy" content="default-src *"><script>1</script>');
     expect(html.indexOf("default-src 'none'")).toBeLessThan(html.indexOf('default-src *'));
     expect(html).toContain("connect-src 'none'");
+    expect(html).toContain("script-src 'unsafe-inline' 'wasm-unsafe-eval';");
+    expect(html).not.toContain("'unsafe-eval'");
     expect(html).toContain("frame-src 'none'");
     expect(html).toContain("form-action 'none'");
   });

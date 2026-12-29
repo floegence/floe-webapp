@@ -27,6 +27,17 @@ recreating it, preserving document interaction state. HTML still runs only in
 SandboxedHtmlFrame, with its opaque sandbox, network restrictions, and
 host-authorized link channel. Source text is rendered as text, never markup.
 
+Inline scripts may instantiate embedded WebAssembly. JavaScript string
+evaluation, external scripts, storage and network access remain restricted.
+Document readiness describes loading and a render opportunity only. Browser
+policy violations, uncaught script errors and unhandled promise rejections
+appear in a compact status below the frame. Hosts can localize these with
+htmlPolicyBlocked, htmlScriptError and htmlPromiseRejected. onIssuesChange
+exposes only distinct categories for this document and clears on replacement
+or disposal. No exception text, URL or stack crosses the channel. A page can
+cause or handle errors, so observations cannot authorize actions or prove
+that a document worked. Use formatHtmlPreviewIssues for the same wording.
+
 The optional generating, incomplete, showSource, showPreview, more, copyHTML,
 copied, copyFailed, and replay labels let hosts localize every new interaction.
 Clipboard denial exposes and selects the source for native copying.

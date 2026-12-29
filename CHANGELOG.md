@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.110.13
+
+- HTML previews now run embedded WebAssembly while keeping JavaScript string evaluation blocked. A localized status reports browser policy violations, script errors and unhandled rejections without exposing page content.
+
 ## 0.110.12
 
 - Floating windows reveal their edges around stationary text, keep the current header through dismissal and support releasing retained content with `onExitComplete`. Interrupted entrances no longer cut exits short.

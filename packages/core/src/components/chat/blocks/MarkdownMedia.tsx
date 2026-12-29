@@ -4,9 +4,9 @@ import { FloatingWindow } from '../../ui/FloatingWindow';
 import { ExternalLink, Eye, FolderOpen, Refresh } from '../../icons';
 import { cn } from '../../../utils/cn';
 import { MarkdownPreviewUnavailable, safeMarkdownMediaURL, type MarkdownMediaSource } from '../markdown/media';
-import { SandboxedHtmlFrame } from '../../html-preview/SandboxedHtmlFrame';
+import { SandboxedHtmlFrame, type HtmlPreviewIssueLabels } from '../../html-preview/SandboxedHtmlFrame';
 
-export interface MarkdownMediaLabels {
+export interface MarkdownMediaLabels extends HtmlPreviewIssueLabels {
   generating?: string;
   incomplete?: string;
   showSource?: string;
@@ -139,6 +139,9 @@ export const MarkdownMedia: Component<MarkdownMediaProps> = (props) => {
     return handler ? (href: string, signal: AbortSignal) => handler(request, href, signal) : undefined;
   };
   const htmlLabels = () => ({
+    htmlPolicyBlocked: props.labels.htmlPolicyBlocked,
+    htmlScriptError: props.labels.htmlScriptError,
+    htmlPromiseRejected: props.labels.htmlPromiseRejected,
     pointerLocked: props.labels.pointerLocked,
     linkUnavailable: props.labels.linkUnavailable ?? 'Opening links is unavailable in this preview.',
     anchorUnavailable: props.labels.anchorUnavailable ?? 'The linked section was not found.',

@@ -1,1 +1,1 @@
-export { SandboxedHtmlFrame, type SandboxedHtmlFrameProps, type SandboxedHtmlSearch, type SandboxedHtmlFrameLabels } from './components/html-preview/SandboxedHtmlFrame';
+export { SandboxedHtmlFrame, formatHtmlPreviewIssues, type SandboxedHtmlFrameProps, type SandboxedHtmlSearch, type SandboxedHtmlFrameLabels, type HtmlPreviewIssue, type HtmlPreviewIssueLabels } from './components/html-preview/SandboxedHtmlFrame';

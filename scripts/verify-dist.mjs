@@ -397,9 +397,9 @@ function main() {
   }
   assert(
     [corePkg.version, bootPkg.version, protocolPkg.version, initPkg.version].every(
-      (version) => version === '0.110.12'
+      (version) => version === '0.110.13'
     ),
-    'Published Floe packages must all use version 0.110.12'
+    'Published Floe packages must all use version 0.110.13'
   );
 
   assert(

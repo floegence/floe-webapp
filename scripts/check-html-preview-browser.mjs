@@ -1,4 +1,5 @@
 /* global window, document, location, MessageEvent */
+import process from 'node:process';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { URL } from 'node:url';
@@ -15,7 +16,15 @@ const html = `<h1>Daily brief</h1><a href="#economy">Economy</a>
 <input aria-label="Note" value="Original"><button onclick="this.textContent='Changed'">Change</button>
 <form action="/forbidden"><button>Submit</button></form><img src="/forbidden"><script src="/forbidden"></script>
 <section id="economy" tabindex="-1" style="margin-top:1200px">Economy section</section>
-<script>
+<canvas width="1" height="1"></canvas><script>
+// (module (func (export "value") (result i32) i32.const 42))
+const bytes=Uint8Array.of(0,97,115,109,1,0,0,0,1,5,1,96,0,1,127,3,2,1,0,7,9,1,5,118,97,108,117,101,0,0,10,6,1,4,0,65,42,11);
+WebAssembly.instantiate(bytes).then(({instance})=>{
+  const context=document.querySelector('canvas').getContext('2d');
+  context.fillStyle='rgb('+instance.exports.value()+',0,0)'; context.fillRect(0,0,1,1);
+  document.body.dataset.wasm='painted';
+});
+try{new Function('return 1')()}catch{document.body.dataset.evalBlocked='true'}
 const token=document.scripts[0].textContent.match(/token:"([^"]+)"/)[1];
 const fake=new MessageChannel();
 parent.postMessage({type:'floe-html-ready',token},'*',[fake.port2]);
@@ -36,6 +45,17 @@ const labels={image:'Image',video:'Video',audio:'Audio',html:'Interactive previe
 const [source,setSource]=createSignal({kind:'html',html:${JSON.stringify(html)},title:'Daily brief'});
 const opened=[];
 const dispose=render(()=><main style="max-width:680px;margin:auto"><MarkdownMedia source={source()} labels={labels} onOpenLink={async (_source,href,signal)=>{opened.push(href);if(href==='./slow.html'){window.htmlTest.pending=signal;await new Promise(resolve=>signal.addEventListener('abort',resolve));throw new Error('Obsolete failure')}if(href.startsWith('javascript:'))throw new Error('Unsupported link protocol.')}}/></main>,document.getElementById('root'));
+import { SandboxedHtmlFrame } from '/packages/core/src/html-preview';
+window.observePreview=()=>{
+  const changes=[];
+  const [content,replace]=createSignal('<button onclick="fetch(&quot;/forbidden&quot;).catch(()=>{});Promise.reject(123);throw Error(123)">Run</button><script>window.addEventListener("unhandledrejection",event=>{if(event.isTrusted)document.body.dataset.rejected="true"});window.dispatchEvent(new Event("error"));parent.postMessage({type:"issue",issue:"script"},"*")</script>');
+  const dispose=render(()=><main style="max-width:640px;margin:auto">
+    <button id="above">Above</button><div style="height:280px"><SandboxedHtmlFrame html={content()} title="Example"
+      labels={{...labels,linkUnavailable:'Unavailable',htmlPolicyBlocked:'Die Vorschau hat einen Vorgang blockiert.'}}
+      onIssuesChange={issues=>changes.push(issues)} /></div><button id="below">Below</button>
+    </main>,document.getElementById('root'));
+  window.observation={changes,dispose,replace:()=>replace('<h1>Healthy</h1>')};
+};
 window.htmlTest={opened,replace:()=>setSource({kind:'html',html:'<h1>Replacement</h1>',title:'Replacement'}),dispose};`;
 let forbiddenRequests = 0;
 const server = await createServer({
@@ -73,7 +93,12 @@ try {
       await page.goto(server.resolvedUrls.local[0]);
       const frame = page.frameLocator('#root iframe.chat-media-html');
       await frame.getByRole('heading', { name: 'Daily brief' }).waitFor();
-      await frame.locator('body[data-synthetic="done"][data-parent-blocked="true"][data-storage-blocked="true"]').waitFor();
+      await frame.locator('body[data-synthetic="done"][data-parent-blocked="true"][data-storage-blocked="true"][data-eval-blocked="true"]').waitFor();
+      const verifyCanvas = async preview => {
+        await preview.locator('body[data-wasm="painted"]').waitFor();
+        assert.equal(await preview.locator('canvas').evaluate(c => c.getContext('2d').getImageData(0,0,1,1).data[0]), 42);
+      };
+      await verifyCanvas(frame);
       const token = await frame.locator('script').first().evaluate(element => element.textContent.match(/token:"([^"]+)"/)[1]);
       await page.evaluate(async token => {
         window.dispatchEvent(new MessageEvent('message', { source: document.querySelector('iframe').contentWindow, data: { type: 'floe-html-ready', token } }));
@@ -116,6 +141,7 @@ try {
       const floating = page.locator('.chat-media-preview-window');
       await floating.waitFor();
       const copy = floating.frameLocator('iframe');
+      await verifyCanvas(copy);
       assert.equal(await copy.getByRole('textbox', { name: 'Note' }).inputValue(), 'Original');
       assert.equal(await inline.evaluate(element => element === document.querySelector('iframe.chat-media-html')), true);
       assert.equal(await frame.getByRole('textbox', { name: 'Note' }).inputValue(), 'Keep inline state');
@@ -145,6 +171,46 @@ try {
       assert.equal(await page.locator('iframe').count(), 1);
       await page.evaluate(() => window.htmlTest.dispose());
       assert.equal(await page.locator('iframe').count(), 0);
+      for (const width of [360, 1100]) {
+        await page.setViewportSize({ width, height: 740 });
+        await page.evaluate(() => window.observePreview());
+        const ready = page.locator('[data-floe-html-state="ready"]');
+        const status = ready.getByRole('status');
+        const controls = () => Promise.all(['#above', '#below'].map(selector => page.locator(selector).boundingBox()));
+        const capture = async state => {
+          if (process.env.FLOEGENCE_TEST_REPORTS) await page.locator('main').screenshot({ path:
+            process.env.FLOEGENCE_TEST_REPORTS + '/' + [name, width, state].join('-') + '.png' });
+        };
+        await ready.waitFor();
+        const before = await controls();
+        await capture('initial');
+        assert.deepEqual(await page.evaluate(() => window.observation.changes), [[]]);
+        const run = page.frameLocator('iframe').getByRole('button', { name: 'Run' });
+        await run.click();
+        // Some WebKit versions suppress rejection events for opaque documents.
+        await page.waitForFunction(() => window.observation.changes.at(-1).includes('policy'));
+        if (name === 'chromium') await page.waitForFunction(() => window.observation.changes.at(-1).includes('rejection'));
+        await run.click();
+        await capture('issues');
+        const changes = await page.evaluate(() => window.observation.changes);
+        const rejected = await page.frameLocator('iframe').locator('body').getAttribute('data-rejected');
+        assert.deepEqual(changes.map(batch => batch.length), rejected ? [0, 1, 2, 3] : [0, 1, 2]);
+        assert.deepEqual(changes.at(-1).sort(), rejected ? ['policy', 'rejection', 'script'] : ['policy', 'script']);
+        assert.match(await status.innerText(), /Die Vorschau/);
+        assert.doesNotMatch(await status.innerText(), /123|forbidden/);
+        assert.deepEqual(await controls(), before);
+        const box = await page.locator('iframe').boundingBox();
+        assert.ok(box.y + box.height <= (await status.boundingBox()).y + 0.5);
+        assert.ok(await status.evaluate(el => el.scrollWidth <= el.clientWidth));
+        await page.evaluate(() => window.observation.replace());
+        await page.frameLocator('iframe').getByRole('heading', { name: 'Healthy' }).waitFor();
+        await ready.waitFor();
+        await capture('healthy');
+        assert.equal(await status.count(), 0);
+        assert.deepEqual(await page.evaluate(() => window.observation.changes.at(-1)), []);
+        await page.evaluate(() => window.observation.dispose());
+        assert.equal(await page.locator('iframe').count(), 0);
+      }
       console.log(`PASS ${name}: local anchors, private link intents, isolated floating copies, errors, focus, narrow layout and disposal`);
     } finally { await browser.close(); }
   }

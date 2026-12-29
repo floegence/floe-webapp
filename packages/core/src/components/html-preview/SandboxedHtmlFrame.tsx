@@ -3,7 +3,25 @@ import { sandboxedMarkdownHtml } from '../chat/markdown/media';
 import { findTextRanges } from '../ui/textSearch';
 import { secureRandomUUID } from '../../utils/secureRandom';
 
-export interface SandboxedHtmlFrameLabels {
+export type HtmlPreviewIssue = 'policy' | 'script' | 'rejection';
+
+export interface HtmlPreviewIssueLabels {
+  htmlPolicyBlocked?: string;
+  htmlScriptError?: string;
+  htmlPromiseRejected?: string;
+}
+
+export function formatHtmlPreviewIssues(issues: readonly HtmlPreviewIssue[], labels?: HtmlPreviewIssueLabels): string {
+  return issues.map(issue => {
+    switch (issue) {
+      case 'policy': return labels?.htmlPolicyBlocked ?? 'The preview blocked an operation.';
+      case 'script': return labels?.htmlScriptError ?? 'A script raised an error.';
+      case 'rejection': return labels?.htmlPromiseRejected ?? 'An asynchronous error went unhandled.';
+    }
+  }).join(' ');
+}
+
+export interface SandboxedHtmlFrameLabels extends HtmlPreviewIssueLabels {
   linkUnavailable: string;
   anchorUnavailable: string;
   pointerLocked?: string;
@@ -28,6 +46,8 @@ export interface SandboxedHtmlFrameProps {
   /** Localized presentation while this exact document loads and reaches a render opportunity. */
   renderPending?: () => JSX.Element;
   onPresentationStateChange?: (state: 'loading' | 'ready') => void;
+  /** Observations for this document only. An empty list does not certify execution. */
+  onIssuesChange?: (issues: readonly HtmlPreviewIssue[]) => void;
   tabIndex?: number;
   labels?: SandboxedHtmlFrameLabels;
   /** An untrusted link intent. The host must resolve and authorize every target. */
@@ -40,6 +60,19 @@ function linkBootstrap(token: string): string {
   return `<script>(()=>{
     const channel=new MessageChannel();
     const publish=channel.port1.postMessage.bind(channel.port1);
+    // Report each browser observation once. Never inspect author-controlled
+    // error text, rejection values, resource URLs or stack traces.
+    const observe=(name,issue)=>{
+      let reported=false;
+      window.addEventListener(name,event=>{
+        if(reported||!event.isTrusted)return;
+        reported=true;
+        publish({type:'issue',issue});
+      });
+    };
+    observe('securitypolicyviolation','policy');
+    observe('error','script');
+    observe('unhandledrejection','rejection');
     const query=document.querySelectorAll.bind(document);
     const MediaElementType=HTMLMediaElement;
     const pause=Function.call.bind(MediaElementType.prototype.pause);
@@ -151,7 +184,14 @@ export function SandboxedHtmlFrame(props: SandboxedHtmlFrameProps) {
   const [channel, setChannel] = createSignal<MessagePort>();
   const document = createMemo(() => {
     const token = secureRandomUUID();
-    return { token, html: sandboxedMarkdownHtml(linkBootstrap(token) + props.html) };
+    const [issues, setIssues] = createSignal<readonly HtmlPreviewIssue[]>([]);
+    return { token, issues, setIssues, html: sandboxedMarkdownHtml(linkBootstrap(token) + props.html) };
+  });
+
+  onCleanup(() => props.onIssuesChange?.([]));
+  createEffect(() => {
+    const issues = document().issues();
+    untrack(() => props.onIssuesChange?.(issues));
   });
 
   const ready = () => readyToken() === document().token;
@@ -162,7 +202,7 @@ export function SandboxedHtmlFrame(props: SandboxedHtmlFrameProps) {
   createEffect(() => { channel()?.postMessage({ type: 'activation', active: props.active !== false, pointerLockAllowed: props.active !== false && !props.inert && ready(), searchEnabled: !!props.onSearchRequest }); });
 
   createEffect(() => {
-    const { token: initialToken } = document();
+    const { token: initialToken, setIssues: initialSetIssues } = document();
     const controller = new AbortController();
     let port: MessagePort | undefined;
     let request = 0;
@@ -187,7 +227,14 @@ export function SandboxedHtmlFrame(props: SandboxedHtmlFrameProps) {
       });
       port.onmessage = (message: MessageEvent<unknown>) => {
         if (controller.signal.aborted) return;
-        const data = message.data as { type?: unknown; locked?: unknown; href?: unknown; request?: unknown; current?: unknown; total?: unknown } | null;
+        const data = message.data as { type?: unknown; issue?: unknown; locked?: unknown; href?: unknown; request?: unknown; current?: unknown; total?: unknown } | null;
+        if (data?.type === 'issue') {
+          const issue = data.issue;
+          if (issue === 'policy' || issue === 'script' || issue === 'rejection') {
+            initialSetIssues(previous => previous.includes(issue) ? previous : [...previous, issue]);
+          }
+          return;
+        }
         if (data?.type === 'pointer-lock' && typeof data.locked === 'boolean') {
           clearTimeout(pointerLockHintTimer);
           if (data.locked) pointerLockHintTimer = setTimeout(() => setPointerLockHint(false), 3000);
@@ -262,6 +309,12 @@ export function SandboxedHtmlFrame(props: SandboxedHtmlFrameProps) {
         srcdoc={document().html} sandbox="allow-scripts allow-pointer-lock" referrerPolicy="no-referrer"
         inert={props.inert || props.active === false || !ready()} tabIndex={props.inert || props.active === false || !ready() ? -1 : props.tabIndex}
         style={{ display: 'block', width: '100%', 'min-height': '0', flex: '1 1 0%', border: '0', ...props.style, opacity: ready() ? undefined : '0' }} />
+      <Show when={ready() && document().issues().length > 0}>
+        <span role="status" data-floe-html-issues={document().issues().join(' ')}
+          class="max-h-24 shrink-0 select-text overflow-auto break-words border-t border-border bg-background px-3 py-1.5 text-xs text-foreground">
+          {formatHtmlPreviewIssues(document().issues(), props.labels)}
+        </span>
+      </Show>
       <Show when={pointerLockHint()}>
         <span role="status" class="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center px-3">
           <span class="rounded-md bg-background px-3 py-2 text-xs text-foreground shadow-sm">{props.labels?.pointerLocked ?? 'Mouse locked; press Esc to exit'}</span>
