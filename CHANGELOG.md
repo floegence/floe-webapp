@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.110.15
+
+- OverlayScrollbars keeps the full native scroll area available. Independent horizontal and vertical thumbs expand on hover, keyboard focus and drag, with reduced-motion and forced-color support.
+
 ## 0.110.14
 
 - Floating window resizing keeps its directional cursor across size limits without changing inherited document styles.
