@@ -201,7 +201,7 @@ Useful commands:
 make check                   # lint, typecheck, test, build, and verify distributions
 ```
 
-The development lint engine uses ESLint 10 with the ESLint 9 recommended rule policy. Solid lint supports that engine. The pnpm override selects minimatch 11.0.10 for affected development dependencies.
+The development lint engine uses ESLint 10 with the ESLint 9 recommended rule policy. Solid lint supports that engine. The pnpm override selects minimatch 11.0.25 for affected development dependencies.
 
 The live workspace development server imports `packages/*` source directly for fast startup and HMR. For the Cloudflare Pages demo, build with `./scripts/bin/pnpm build:demo` and publish `apps/demo/dist` with `NODE_VERSION=24.20.0`.
 
