@@ -1,18 +1,25 @@
 /* global document, window, getComputedStyle, FormData */
 import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { URL, fileURLToPath } from 'node:url';
 import { chromium, webkit, firefox } from 'playwright';
 import solid from 'vite-plugin-solid';
 const require = createRequire(new URL('../packages/core/package.json', import.meta.url));
-const { createServer } = await import(require.resolve('vite'));
+const { build, preview } = await import(require.resolve('vite'));
 const { default: tailwind } = await import(require.resolve('@tailwindcss/vite'));
 const root = fileURLToPath(new URL('../', import.meta.url));
-const server = await createServer({
+// Bundle the same source fixture once. Loading the full dev module graph for
+// each fresh browser context can exhaust the navigation timeout in Firefox.
+const outDir = await mkdtemp(join(tmpdir(), 'business-controls-'));
+const fixture = 'test/browser/business-controls.html';
+const config = {
   configFile: false,
   root: root + 'packages/core',
   plugins: [solid(), tailwind()],
-  optimizeDeps: { entries: ['test/browser/business-controls.html'] },
+  build: { outDir, rollupOptions: { input: root + 'packages/core/' + fixture } },
   resolve: {
     dedupe: ['solid-js'],
     alias: [
@@ -20,12 +27,13 @@ const server = await createServer({
       { find: '@floegence/floe-webapp-core', replacement: root + 'packages/core/src/index.ts' },
     ],
   },
-  server: { host: '127.0.0.1', port: 0, fs: { allow: [root] } },
-});
+  preview: { host: '127.0.0.1', port: 0 },
+};
 const axePath = fileURLToPath(new URL('../node_modules/axe-core/axe.min.js', import.meta.url));
-let browser;
+let browser, server;
 try {
-  await server.listen();
+  await build(config);
+  server = await preview(config);
   for (const [name, engine] of Object.entries(
     process.argv.includes('--all') ? { chromium, webkit, firefox } : { chromium }
   )) {
@@ -35,7 +43,7 @@ try {
       page.setDefaultTimeout(12000);
       const errors = [];
       page.on('pageerror', (error) => errors.push(error.message));
-      await page.goto(server.resolvedUrls.local[0] + 'test/browser/business-controls.html');
+      await page.goto(server.resolvedUrls.local[0] + fixture);
       await page.getByRole('heading', { name: 'Project settings' }).waitFor();
       const project = page.getByRole('textbox', { name: 'Project name', exact: true });
       await project.fill('ab');
@@ -218,5 +226,6 @@ try {
   }
 } finally {
   await browser?.close();
-  await server.close();
+  await server?.close();
+  await rm(outDir, { recursive: true, force: true });
 }
