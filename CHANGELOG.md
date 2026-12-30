@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.110.17
+
+- Activity Bar clicks tolerate releases up to 12 CSS pixels outside the pressed button. Hold for 200 ms and move vertically by 10 CSS pixels to reorder. A quick swipe or release alone never starts sorting.
+
 ## 0.110.16
 
 - Keep scrolled Activity Bar icons on the same axis as fixed actions. Activity and file views now use 2px overlay thumbs that widen to 4px on hover, keyboard focus or drag without moving content.
