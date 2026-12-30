@@ -13,6 +13,7 @@ afterEach(() => {
   while (disposers.length > 0) disposers.pop()?.();
   document.body.innerHTML = '';
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe('ActivityBar disclosure trigger context', () => {
@@ -162,7 +163,7 @@ describe('ActivityBar disclosure trigger context', () => {
     expect(reorder).not.toHaveBeenCalled();
   });
 
-  it('preserves rapid travel inside the pressed slot until the pointer crosses its vertical edge', () => {
+  it('keeps quick clicks on the pressed slot across small overshoots without starting a drag', () => {
     const host = document.createElement('div');
     document.body.append(host);
     const activate = vi.fn(), reorder = vi.fn();
@@ -182,11 +183,48 @@ describe('ActivityBar disclosure trigger context', () => {
     press(76, 40); // Fast release without an intervening move.
     press(60, 59, 71, 48);
     expect(activate).toHaveBeenCalledTimes(3);
-    press(60, 60, 80); // Drag out and back.
+    press(60, 60, 80);
     press(60, 60, 39);
-    press(78, 81); // Released over a different row, below the drag minimum.
-    expect(activate).toHaveBeenCalledTimes(3);
+    press(78, 81);
+    press(52, 28);
+    press(60, 92, 92);
+    expect(activate).toHaveBeenCalledTimes(8);
+    press(60, 93);
+    press(60, 18, 18);
+    expect(activate).toHaveBeenCalledTimes(8);
     expect(reorder).not.toHaveBeenCalled();
+  });
+
+  it('requires a held move to start sorting and never starts it at release', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    const host = document.createElement('div'); document.body.append(host);
+    const activate = vi.fn(), reorder = vi.fn();
+    disposers.push(render(() => <ActivityBar activeId="files" onActiveChange={activate} onReorder={reorder}
+      items={['files', 'terminal'].map(id => ({ id, label: id, icon: () => <svg /> }))} />, host));
+    const [files, terminal] = host.querySelectorAll('button');
+    files.getBoundingClientRect = () => new DOMRect(0, 0, 40, 40);
+    terminal.getBoundingClientRect = () => new DOMRect(0, 40, 40, 40);
+    terminal.closest('nav > div')!.getBoundingClientRect = () => new DOMRect(0, 0, 40, 80);
+    const send = (type: string, clientY = 60) => terminal.dispatchEvent(new MouseEvent(type, {
+      bubbles: true, detail: 1, clientX: 20, clientY, buttons: type === 'pointerdown' || type === 'pointermove' ? 1 : 0,
+    }));
+    const release = (y: number) => { send('pointerup', y); send('click', y); };
+    send('pointerdown'); vi.advanceTimersByTime(199); send('pointermove', 10);
+    expect(terminal.style.cursor).not.toBe('grabbing');
+    vi.advanceTimersByTime(100); send('pointermove', 9); release(9);
+    send('pointerdown'); vi.advanceTimersByTime(200); release(10);
+    expect(reorder).not.toHaveBeenCalled();
+    expect(activate).not.toHaveBeenCalled();
+    send('pointerdown'); vi.advanceTimersByTime(200); release(60);
+    expect(activate).toHaveBeenCalledTimes(1);
+    send('pointerdown'); vi.advanceTimersByTime(200); send('pointermove', 51);
+    expect(terminal.style.cursor).not.toBe('grabbing');
+    send('pointermove', 50);
+    expect(terminal.style.cursor).toBe('grabbing');
+    send('pointermove', 10); release(10);
+    expect(reorder).toHaveBeenCalledExactlyOnceWith(['terminal', 'files']);
+    expect(activate).toHaveBeenCalledTimes(1);
   });
 
   it('reorders by keyboard without navigating, replacing buttons or touching fixed entries', () => {

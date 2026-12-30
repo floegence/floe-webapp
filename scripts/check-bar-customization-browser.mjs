@@ -62,9 +62,15 @@ try {
   assert.ok(compactFrames.every(frame => Math.abs(frame.x - compactFrames[0].x) < .5 && Math.abs(frame.width - compactFrames[0].width) < .5), `Scrollbar changes cannot resize rail slots: ${JSON.stringify(compactFrames)}`);
   assert.ok(compactFrames.every(frame => frame.y <= compactFrames[0].y + 1), `Unpin at the scroll boundary cannot jump downward: ${JSON.stringify(compactFrames)}`);
   const keys = locator => locator.locator('[data-floe-bar-key]').evaluateAll(nodes => nodes.map(node => node.dataset.floeBarKey));
+  const waitForHold = () => page.waitForFunction(() =>
+    [...document.querySelectorAll('nav [data-floe-bar-key]')].some(el => getComputedStyle(el).cursor === 'grab'),
+    undefined, { timeout: 2000 });
   const drag = async (source, target, axis, cancel = false) => {
+    if (axis === 'y') await page.locator('nav [data-floe-bar-key]').evaluateAll(buttons =>
+      Promise.all(buttons.flatMap(button => button.getAnimations().map(animation => animation.finished))));
     const a = await source.boundingBox(), b = await target.boundingBox();
     await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down();
+    if (axis === 'y') await waitForHold();
     await page.mouse.move(b.x + (axis === 'x' ? b.width - 2 : b.width / 2), b.y + (axis === 'y' ? b.height - 2 : b.height / 2), { steps: 8 });
     if (cancel) await page.keyboard.press('Escape');
     await page.mouse.up();
@@ -137,7 +143,8 @@ try {
     await page.keyboard.press('Escape'); await page.mouse.up();
     await terminal.evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished.catch(() => undefined))); });
     assert.deepEqual(await plate(files), selected);
-    for (const [dx, dy, start = 0] of [[3, 4], [-12, 1], [0, -7], [0, 12, -6], [1, -24, 12], [0, 32, -16]]) {
+    for (const [dx, dy, start = 0] of [[3, 4], [-12, 1], [0, -7], [0, 12, -6], [1, -24, 12], [0, 32, -16],
+      [0, 3, press.height / 2 - 2], [0, -9, 8 - press.height / 2], [0, press.height / 2 + 6], [press.width / 2 + 2, 0]]) {
       await page.mouse.move(x, y + start);
       await page.mouse.down();
       await page.mouse.move(x + dx, y + start + dy);
@@ -145,7 +152,7 @@ try {
         'The pressed row must stay still during a click');
       await page.mouse.up();
       assert.equal(await page.locator('[data-active]').textContent(), 'terminal',
-        `Movement (${dx}, ${dy}) within the button must preserve the click`);
+        `Quick movement (${dx}, ${dy}) must preserve the click`);
       await rail.locator('[data-floe-bar-key="files"]').click();
     }
     await page.mouse.move(x, y);
@@ -156,6 +163,8 @@ try {
     assert.deepEqual(await keys(rail), ['files', 'terminal', 'plugins']);
     await page.mouse.move(x, y);
     await page.mouse.down();
+    await waitForHold();
+    assert.deepEqual(await terminal.boundingBox(), press);
     await page.mouse.move(x, press.y + press.height + 1);
     await page.mouse.move(x, y);
     await page.mouse.up();
@@ -170,6 +179,7 @@ try {
     const movingStart = await moving.boundingBox();
     await page.mouse.move(movingStart.x + movingStart.width / 2, movingStart.y + movingStart.height / 2);
     await page.mouse.down();
+    await waitForHold();
     let neighborAnimations;
     for (const delta of [movingStart.height / 2 + 1, 60, 64, 68, 80, 72, 65, 7]) {
       await page.mouse.move(movingStart.x + movingStart.width / 2, movingStart.y + movingStart.height / 2 + delta);
@@ -254,6 +264,7 @@ try {
     const viewport = await shortRail.boundingBox();
     await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
     await page.mouse.down();
+    await waitForHold();
     await page.mouse.move(viewport.x + viewport.width / 2, viewport.y + viewport.height - 2, { steps: 5 });
     await page.waitForFunction(() => {
       const element = document.querySelector('nav > div');

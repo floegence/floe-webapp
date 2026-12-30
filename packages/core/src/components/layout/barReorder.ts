@@ -1,7 +1,9 @@
 import { createEffect, createMemo, createSignal, onCleanup, untrack } from 'solid-js';
 import { startPointerSession, type PointerSessionController } from '../ui/pointerSession';
 
-const RAIL_DRAG_THRESHOLD_PX = 8;
+const RAIL_HOLD_MS = 200;
+const RAIL_DRAG_THRESHOLD_PX = 10;
+const RAIL_CLICK_SLOP_PX = 12;
 const sameBarOrder = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((key, index) => key === b[index]);
 
@@ -64,6 +66,7 @@ export function createBarReorder(options: {
   // Refreshing labels or badges must not cancel a press on the same keyed button.
   const keys = createMemo(options.keys, undefined, { equals: sameBarOrder });
   const [pressed, setPressed] = createSignal<string>();
+  const [held, setHeld] = createSignal<string>();
   const [dragging, setDragging] = createSignal<string>();
   const [position, setPosition] = createSignal<BarDropPosition | undefined>(undefined, { equals: sameBarDropPosition });
   const [translation, setTranslation] = createSignal<BarDragTranslation>();
@@ -85,7 +88,7 @@ export function createBarReorder(options: {
     options.elements.get(key)?.focus({ preventScroll: true });
   };
   return {
-    pressed, dragging, position, translation,
+    pressed, held, dragging, position, translation,
     keyDown(key: string, event: KeyboardEvent) {
       if (!options.onReorder()) return;
       const order = keyboardBarOrder(keys(), key, event, 'y');
@@ -115,8 +118,9 @@ export function createBarReorder(options: {
         owner.ownerDocument.removeEventListener('keydown', cancel, true);
         setPressed(undefined);
       };
-      const inside = (x: number, y: number) => {
+      const inside = (x: number, y: number, slop = 0) => {
         const rect = owner.getBoundingClientRect();
+        if (slop) return x >= rect.left - slop && x <= rect.right + slop && y >= rect.top - slop && y <= rect.bottom + slop;
         return x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom;
       };
       // Fixed buttons keep native click targeting. Only a sortable rail captures the pointer.
@@ -132,7 +136,9 @@ export function createBarReorder(options: {
         });
         return;
       }
-      const startY = event.clientY;
+      const startX = event.clientX, startY = event.clientY;
+      // Only a stationary hold arms sorting. Navigation never waits for this timer.
+      const hold = setTimeout(() => setHeld(key), RAIL_HOLD_MS);
       const rail = options.container();
       const measureDrag = (ownerRect: DOMRect) => {
         const transform = getComputedStyle(owner).transform;
@@ -142,18 +148,19 @@ export function createBarReorder(options: {
           slots: measureBarSlots(options.elements, 'y'), startScroll: rail?.scrollTop ?? 0,
         };
       };
-      let pointerX = event.clientX, pointerY = startY;
+      let pointerX = startX, pointerY = startY;
       let drag: ReturnType<typeof measureDrag> | undefined;
       let scrollFrame = 0;
       const update = (x: number, y: number) => {
         pointerX = x; pointerY = y;
-        // A fast click can travel across the glyph while staying in one row.
-        // Once the pointer drags past that row, returning cannot reactivate it.
         if (!drag) {
+          if (held() !== key) {
+            if (Math.max(Math.abs(x - startX), Math.abs(y - startY)) >= RAIL_DRAG_THRESHOLD_PX) clearTimeout(hold);
+            return;
+          }
           if (Math.abs(y - startY) < RAIL_DRAG_THRESHOLD_PX) return;
-          const bounds = owner.getBoundingClientRect();
-          if (y >= bounds.top && y < bounds.bottom) return;
-          drag = measureDrag(bounds);
+          drag = measureDrag(owner.getBoundingClientRect());
+          setHeld(undefined);
           setDragging(key);
           scrollFrame = requestAnimationFrame(scroll);
         }
@@ -185,13 +192,16 @@ export function createBarReorder(options: {
         },
         onEnd: ({ commit: accepted, snapshot, reason }) => {
           accepted &&= reason === 'pointer_up' || reason === 'buttons_released';
-          if (accepted) update(snapshot.latestClientX, snapshot.latestClientY);
+          clearTimeout(hold);
+          setHeld(undefined);
+          // Release may refine a drop, but it can never initiate one.
+          if (accepted && drag) update(snapshot.latestClientX, snapshot.latestClientY);
           const proposal = position();
           cancelAnimationFrame(scrollFrame);
           finish();
           setDragging(undefined); setTranslation(undefined); setPosition(undefined);
           // Capture also delivers clicks when the pointer was released outside.
-          suppressClick = !accepted || Boolean(drag) || !inside(pointerX, pointerY);
+          suppressClick = !accepted || Boolean(drag) || !inside(snapshot.latestClientX, snapshot.latestClientY, RAIL_CLICK_SLOP_PX);
           if (accepted && proposal && !sameBarOrder(keys(), proposal.order)) commit(key, proposal.order);
         },
       });

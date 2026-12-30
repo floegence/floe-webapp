@@ -174,6 +174,7 @@ function ActivityBarButton(props: ActivityBarButtonProps) {
       ? props.item.ariaExpanded()
       : props.item.ariaExpanded;
   const visuallyActive = () => props.isActive || expanded() === true;
+  const held = () => props.gesture.held() === props.item.id;
 
   let releaseButtonRef: (() => void) | undefined;
   onMount(() => {
@@ -233,7 +234,8 @@ function ActivityBarButton(props: ActivityBarButtonProps) {
         }}
         onDragStart={event => event.preventDefault()}
         class={cn(
-          'group/activity-item relative w-full shrink-0 aspect-square flex items-center justify-center cursor-pointer',
+          'group/activity-item relative w-full shrink-0 aspect-square flex items-center justify-center',
+          held() ? 'cursor-grab' : 'cursor-pointer',
           'focus:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset',
           'text-activity-bar-foreground',
           visuallyActive() && 'text-activity-bar-foreground-active'
@@ -253,6 +255,7 @@ function ActivityBarButton(props: ActivityBarButtonProps) {
           aria-hidden="true"
           class={cn(
             'absolute inset-1.5 rounded-group',
+            held() && 'shadow-sm',
             visuallyActive()
               ? 'bg-[var(--floe-state-selected-strong)]'
               : props.gesture.pressed() === props.item.id
