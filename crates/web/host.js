@@ -140,6 +140,7 @@ function create(n) {
 }
 function semantics(f) {
   const keep = new Set();
+  const groups = new Map();
   for (const n of f.nodes) {
     const { id, role, label, selected } = n;
     let el = nodes.get(id);
@@ -150,10 +151,11 @@ function semantics(f) {
     if (!el) {
       el = create(n);
       el.dataset.kind = role;
-      const parent = role === 'option' ? nodes.get(id.split('#')[0]) : root;
-      parent.append(el);
       nodes.set(id, el);
     }
+    const parent = role === 'option' ? nodes.get(id.split('#')[0]) : root;
+    if (!groups.has(parent)) groups.set(parent, []);
+    groups.get(parent).push(el);
     keep.add(id);
     place(el, n.rect);
     if (role === 'text') el.textContent = label;
@@ -175,6 +177,16 @@ function semantics(f) {
       nodes.delete(id);
       if (!edits.get(id)?.pending) edits.delete(id);
     }
+  // Reconcile keyed children in display order, including rows entering above
+  // the viewport. Move siblings around an active editor to preserve its IME.
+  const active = composing || document.activeElement;
+  for (const [parent, children] of groups) {
+    let next = parent.firstElementChild;
+    for (const el of children) {
+      if (el !== next && !el.contains(active)) parent.insertBefore(el, next);
+      next = el.nextElementSibling;
+    }
+  }
 }
 function paint(f) {
   const ratio = devicePixelRatio;

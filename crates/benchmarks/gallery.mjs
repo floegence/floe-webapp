@@ -160,6 +160,20 @@ try {
     assert.equal(await id('app/divider').count(), Number(width >= 680));
     assert.equal(await firstRow(), anchor);
     await shot('scroll');
+    // Reuse existing rows when scrolling up. The DOM reading order must follow
+    // the displayed order, including new rows entering above the viewport.
+    const previous = Number(anchor.split('#')[1]);
+    await page.mouse.move(box.x + 24, box.y + 16);
+    await page.mouse.wheel(0, -140);
+    await page.waitForFunction(
+      (row) => document.querySelector('[data-id="events#' + row + '"]'),
+      previous - 1
+    );
+    const positions = await page
+      .getByRole('option')
+      .evaluateAll((els) => els.map((el) => Number(el.getAttribute('aria-posinset'))));
+    assert.ok(positions.length > 1 && positions.every((p, i) => !i || positions[i - 1] + 1 === p));
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.id), 'events');
     await id('nav.settings').click();
     await id('defaults').click();
     await page.waitForFunction(() => document.querySelector('input')?.value === 'Northwind');
