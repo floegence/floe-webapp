@@ -89,7 +89,7 @@ def build(args, cli):
         return dest
 
     if target == 'web':
-        for resource in ['index.html', 'host.js', 'style.css', 'worker.js']:
+        for resource in ['index.html', 'host.js', 'style.css', 'worker.js', 'icon.svg']:
             install(ROOT / 'web' / resource, out / resource)
         install(folder / (name.replace('-', '_') + '.wasm'), out / 'app.wasm')
     else:
