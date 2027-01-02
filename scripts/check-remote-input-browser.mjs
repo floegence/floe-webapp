@@ -1,4 +1,5 @@
 /* global window, document, InputEvent, CompositionEvent, KeyboardEvent */
+import { launchLoopbackBrowser } from './launch-loopback-browser.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -31,12 +32,8 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const engines = process.argv.includes('--all') ? { chromium, webkit, firefox } : { chromium };
 try {
   for (const [name, engine] of Object.entries(engines)) {
-    const browser = await engine.launch({
+    const browser = await launchLoopbackBrowser(engine, {
       headless: true,
-      // Keep the loopback fixture direct when Firefox inherits a system proxy.
-      ...(name === 'firefox' ? {
-        firefoxUserPrefs: { 'network.proxy.allow_hijacking_localhost': false },
-      } : {}),
     });
     try {
       const page = await browser.newPage({ viewport: { width: 390, height: 700 } });

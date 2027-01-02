@@ -1,4 +1,5 @@
 /* global window, document, getComputedStyle */
+import { launchLoopbackBrowser } from './launch-loopback-browser.mjs';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -27,7 +28,7 @@ try {
   for (const [engineName, engine] of Object.entries(
     process.argv.includes('--all') ? { chromium, webkit, firefox } : { chromium }
   )) {
-    browser = await engine.launch({ headless: true });
+    browser = await launchLoopbackBrowser(engine, { headless: true });
     const page = await browser.newPage({
       viewport: { width: 900, height: 500 },
       reducedMotion: 'reduce',

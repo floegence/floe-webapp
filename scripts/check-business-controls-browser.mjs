@@ -1,4 +1,5 @@
 /* global document, window, getComputedStyle, FormData */
+import { launchLoopbackBrowser } from './launch-loopback-browser.mjs';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -37,7 +38,7 @@ try {
   for (const [name, engine] of Object.entries(
     process.argv.includes('--all') ? { chromium, webkit, firefox } : { chromium }
   )) {
-    browser = await engine.launch({ headless: true });
+    browser = await launchLoopbackBrowser(engine, { headless: true });
     for (const width of [390, 430, 768, 1280]) {
       const page = await browser.newPage({ viewport: { width, height: 1000 } });
       page.setDefaultTimeout(12000);

@@ -1,4 +1,5 @@
 /* global window, document, getComputedStyle */
+import { launchLoopbackBrowser } from './launch-loopback-browser.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -58,7 +59,7 @@ function check(rows, label) {
 try {
   const engines = process.argv.includes('--all') ? { chromium, webkit, firefox } : { chromium };
   for (const [engine, browserType] of Object.entries(engines)) {
-    const browser = engine === 'chromium' ? runtime.browser : await browserType.launch({ headless: true });
+    const browser = engine === 'chromium' ? runtime.browser : await launchLoopbackBrowser(browserType, { headless: true });
     try {
       for (const entry of ['styles', 'tailwind']) {
         const page = await browser.newPage({ viewport: { width: 1440, height: 1080 }, deviceScaleFactor: 1 });

@@ -1,4 +1,5 @@
 /* global window, document, getComputedStyle, requestAnimationFrame, KeyboardEvent, Event, performance, DOMMatrixReadOnly, DataTransfer, File, DragEvent */
+import { launchLoopbackBrowser } from './launch-loopback-browser.mjs';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { createRequire } from 'node:module';
@@ -28,7 +29,7 @@ try {
   for (const [engine, launcher] of Object.entries(
     process.argv.includes('--all') ? { chromium, webkit, firefox } : { chromium }
   )) {
-    browser = await launcher.launch({ headless: true });
+    browser = await launchLoopbackBrowser(launcher, { headless: true });
     for (const width of [390, 1280])
       for (const dark of [false, true])
         for (const reducedMotion of ['no-preference', 'reduce']) {

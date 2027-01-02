@@ -1,4 +1,5 @@
 /* global document, CSS */
+import { launchLoopbackBrowser } from './launch-loopback-browser.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath, URL } from 'node:url';
@@ -14,7 +15,7 @@ const server = await createServer({ configFile: false, root: root + 'packages/co
 await server.listen(); await server.watcher.close();
 try {
   for (const [engine, launcher] of Object.entries(process.argv.includes('--all') ? { chromium, firefox, webkit } : { chromium })) {
-    const browser = await launcher.launch();
+    const browser = await launchLoopbackBrowser(launcher);
     try { for (const width of [390, 1280]) {
       const page = await browser.newPage({ viewport: { width, height: 800 } });
       await page.goto(server.resolvedUrls.local[0] + 'test/browser/text-search.html');

@@ -1,4 +1,5 @@
 /* global window, document, getComputedStyle, requestAnimationFrame, performance */
+import { launchLoopbackBrowser } from './launch-loopback-browser.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath, URL } from 'node:url';
@@ -23,7 +24,7 @@ try {
   for (const [engineName, engine] of Object.entries(
     process.argv.includes('--all') ? { chromium, webkit, firefox } : { chromium }
   )) {
-    browser = await engine.launch({ headless: true });
+    browser = await launchLoopbackBrowser(engine, { headless: true });
     for (const { hasTouch, reducedMotion } of [false, true].flatMap((hasTouch) =>
       ['no-preference', 'reduce'].map((reducedMotion) => ({ hasTouch, reducedMotion }))
     )) {

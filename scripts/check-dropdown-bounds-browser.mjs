@@ -1,4 +1,5 @@
 /* global document, window, requestAnimationFrame */
+import { launchLoopbackBrowser } from './launch-loopback-browser.mjs';
 import assert from 'node:assert/strict';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -31,7 +32,7 @@ render(() => <div data-testid="boundary" data-floe-dialog-surface-host={scale ? 
     optimizeDeps: { entries: [resolve(fixture, 'index.html')] }, server: { host: '127.0.0.1', port: 0, watch: null } });
   await server.listen();
   for (const [name, engine] of Object.entries(process.argv.includes('--all') ? { chromium, firefox, webkit } : { chromium })) {
-    browser = await engine.launch({ headless: true });
+    browser = await launchLoopbackBrowser(engine, { headless: true });
     for (const scale of [0, 0.65, 1.2]) for (const reducedMotion of ['no-preference', 'reduce']) {
       const page = await browser.newPage({ viewport: { width: scale ? 900 : 320, height: scale ? 1050 : 568 }, reducedMotion });
       const errors = [];

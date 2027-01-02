@@ -1,4 +1,5 @@
 /* global document, window, getComputedStyle, requestAnimationFrame, DOMMatrixReadOnly */
+import { launchLoopbackBrowser } from './launch-loopback-browser.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath, URL } from 'node:url';
@@ -23,12 +24,8 @@ try {
   for (const [name, engine] of Object.entries(
     process.argv.includes('--all') ? { chromium, webkit, firefox } : { chromium }
   )) {
-    browser = await engine.launch({
+    browser = await launchLoopbackBrowser(engine, {
       headless: true,
-      // Keep the loopback fixture direct when Firefox inherits a system proxy.
-      ...(name === 'firefox'
-        ? { firefoxUserPrefs: { 'network.proxy.allow_hijacking_localhost': false } }
-        : {}),
     });
     for (const width of [390, 1280])
       for (const reducedMotion of ['no-preference', 'reduce']) {

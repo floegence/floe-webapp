@@ -1,4 +1,5 @@
 /* global document, window */
+import { launchLoopbackBrowser } from './launch-loopback-browser.mjs';
 import assert from 'node:assert/strict';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -50,7 +51,7 @@ render(()=><App/>,document.getElementById('root'));
     ['webkit', webkit],
     ['firefox', firefox],
   ]) {
-    const browser = await engine.launch({
+    const browser = await launchLoopbackBrowser(engine, {
       headless: true,
       ...(name === 'chromium' ? { args: ['--password-store=basic', '--use-mock-keychain'] } : {}),
     });

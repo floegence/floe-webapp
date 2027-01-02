@@ -1,4 +1,5 @@
 /* global window, document, innerHeight, scrollY, getComputedStyle, requestAnimationFrame, createImageBitmap, Blob, atob, AudioContext */
+import { launchLoopbackBrowser } from './launch-loopback-browser.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { URL } from 'node:url';
@@ -34,7 +35,7 @@ const results = [];
 try {
   await server.listen();
   for (const [name, engine] of [['chromium', chromium], ['webkit', webkit], ['firefox', firefox]]) {
-    const browser = await engine.launch({ headless: true });
+    const browser = await launchLoopbackBrowser(engine, { headless: true });
     try {
       for (const width of [390, 1280]) {
         const page = await browser.newPage({ viewport: { width, height: 800 }, reducedMotion: 'reduce' });
