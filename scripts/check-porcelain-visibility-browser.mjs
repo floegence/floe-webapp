@@ -24,7 +24,14 @@ try {
         return { width: bounds.width, height: bounds.height, border: style.borderWidth, padding: style.padding, shadow: style.boxShadow, background: style.backgroundColor };
       });
       await input.focus();
-      await page.waitForTimeout(180);
+      // Wait on the page timeline. A delayed compositor frame can outlive a Node timer.
+      const timings = await input.evaluate(node => node.getAnimations()
+        .filter(animation => animation.transitionProperty?.startsWith('border-'))
+        .map(animation => animation.effect.getComputedTiming().endTime));
+      assert.ok(timings.every(ms => ms <= 180), entry + '/' + surface + ': focus transition duration');
+      await page.waitForFunction(node => node.matches(':focus') && !node.getAnimations().some(
+        animation => animation.transitionProperty?.startsWith('border-') && animation.playState !== 'finished'
+      ), await input.elementHandle(), { timeout: 2000 });
       const sample = await input.evaluate(node => {
         const context = document.createElement('canvas').getContext('2d');
         const paint = (color, behind = [255, 255, 255]) => {
@@ -49,7 +56,7 @@ try {
       });
       assert.deepEqual(sample.geometry, idle, entry + '/' + surface + ': stable field geometry');
       for (const role of ['text', 'placeholder', 'secondary']) assert.ok(sample[role] >= 4.5, entry + '/' + surface + '/' + role + ': ' + sample[role]);
-      assert.ok(sample.focus >= 3, entry + '/' + surface + ': focus');
+      assert.ok(sample.focus >= 3, entry + '/' + surface + ': focus ' + sample.focus);
       rows.push({ surface, ...sample });
     }
     const canvas = await page.locator('.workbench-surface').evaluate(node => {
