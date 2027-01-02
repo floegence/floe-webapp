@@ -137,3 +137,11 @@ mod tests {
         assert_eq!(&canvas.rgba()[8..12], &[0; 4]);
     }
 }
+
+/// Applications opt into a runtime and platform adapters.
+#[cfg(feature = "app")]
+pub mod app;
+#[cfg(feature = "app")]
+pub mod prelude {
+    pub use super::app::{Application, Element, Row, Rows, Tone, ViewContext};
+}

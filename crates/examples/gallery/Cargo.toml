@@ -1,0 +1,11 @@
+[package]
+name = "gallery"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+floe-ui = { path = "../../floe-ui", features = ["app"] }
+
+[features]
+qualification = ["floe-ui/qualification"]

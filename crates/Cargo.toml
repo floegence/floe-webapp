@@ -1,0 +1,18 @@
+[workspace]
+members = ["floe-ui", "examples/*"]
+resolver = "3"
+
+[profile.dev]
+debug = 0
+strip = "none"
+
+[profile.release]
+strip = "none"
+
+[profile.web]
+strip = "symbols"
+inherits = "release"
+opt-level = "s"
+lto = "thin"
+panic = "abort"
+codegen-units = 1

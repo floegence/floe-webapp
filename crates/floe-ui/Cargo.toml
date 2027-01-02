@@ -16,3 +16,28 @@ ttf-parser = "0.25.1"
 
 [dev-dependencies]
 epaint_default_fonts = "0.32.3"
+
+[features]
+app = ["dep:gpui", "dep:gpui_platform", "dep:serde", "dep:serde_json", "dep:taffy", "dep:unicode-segmentation"]
+qualification = ["app", "gpui/test-support", "gpui_platform/test-support"]
+
+[dependencies.serde]
+version = "1"
+features = ["derive"]
+optional = true
+
+[dependencies.serde_json]
+version = "1"
+optional = true
+
+[dependencies.taffy]
+version = "0.16.1"
+optional = true
+
+[dependencies.unicode-segmentation]
+version = "1.12"
+optional = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+gpui = { version = "=0.3.0", optional = true }
+gpui_platform = { version = "=0.3.0", features = ["runtime_shaders", "font-kit", "wayland", "x11"], optional = true }

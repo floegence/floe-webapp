@@ -1,6 +1,6 @@
 # floe-ui
 
-Host-independent Rust primitives for virtualized surfaces and interactive controls. It builds for native targets and wasm32-unknown-unknown without a browser, graphics context, JS bindings or file access. Applications own window events, user data, language catalogs, focus and presentation.
+With default features this library provides host-independent Rust primitives for virtualized surfaces and interactive controls. It builds for native targets and wasm32-unknown-unknown without a browser, graphics context, JS bindings or file access. Applications own window events, user data, language catalogs, focus and presentation. The optional [app feature](../README.md) adds a shared application runtime and platform hosts.
 
 Use one `Viewport` per pane. Call `layout` on content or height changes, feed fractional logical pixels to `scroll`, and use `visible`, `top` and `hit` in the same coordinate system. `reveal` keeps a keyboard selection visible. The thumb is a position indicator.
 

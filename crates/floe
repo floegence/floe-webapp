@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Build or run an application from the Floe Rust workspace."""
+import argparse
+from urllib.parse import urlsplit
+import hashlib
+import http.server
+import json
+import os
+import platform
+import plistlib
+from pathlib import Path
+import re
+import shutil
+import subprocess
+
+ROOT = Path(__file__).resolve().parent
+NATIVE = {'Darwin': 'macos', 'Windows': 'windows', 'Linux': 'linux'}.get(platform.system())
+TEMPLATE = '''use floe_ui::prelude::*;
+
+#[derive(Default)]
+struct Example(u32);
+
+impl Application for Example {
+    type Message = ();
+    const TITLE: &'static str = "Floe example";
+    fn view(&self, _: &ViewContext) -> Element<()> {
+        Element::column("main")
+            .padding(24.)
+            .gap(12.)
+            .child(Element::label("status", format!("Count {}", self.0), Tone::Title))
+            .child(Element::button("next", "Increment", ()).primary())
+    }
+    fn update(&mut self, _: ()) {
+        self.0 += 1;
+    }
+}
+
+floe_ui::launch!(Example);
+'''
+
+
+def create(name):
+    directory = ROOT / 'examples' / name
+    directory.mkdir()
+    (directory / 'src').mkdir()
+    (directory / 'src/main.rs').write_text(TEMPLATE)
+    (directory / 'Cargo.toml').write_text(f'''[package]
+name = "{name}"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+floe-ui = {{ path = "../../floe-ui", features = ["app"] }}
+''')
+    subprocess.run(['cargo', 'metadata', '--format-version=1', '--filter-platform', 'wasm32-unknown-unknown'],
+                   cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+    print(directory)
+
+
+def build(args, cli):
+    target = args.target
+    name = args.app
+    if not (ROOT / 'examples' / name / 'Cargo.toml').is_file():
+        cli.error('expected an example in the workspace')
+    if target != 'web' and target != NATIVE:
+        cli.error('native packaging runs on the target operating system')
+    base = args.output or os.getenv('FLOEGENCE_TEST_ARTIFACTS')
+    if not base:
+        cli.error('specify --output DIRECTORY')
+    out = Path(base).resolve() / target
+    folder = args.target_dir or os.getenv('CARGO_TARGET_DIR') or Path(base) / 'target'
+    folder = Path(folder).resolve()
+    command = ['cargo', 'build', '-p', name, '--locked', '--target-dir', folder]
+    if target == 'web':
+        command.extend(['--target', 'wasm32-unknown-unknown'])
+        folder /= 'wasm32-unknown-unknown'
+    profile = ('web' if target == 'web' else 'release') if args.release else 'dev'
+    command.extend(['--profile', profile])
+    subprocess.run(command, cwd=ROOT, check=True)
+    folder /= 'debug' if profile == 'dev' else profile
+    out.mkdir(parents=True, exist_ok=True)
+    assets = []
+
+    def install(src, dest):
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dest)
+        assets.append(dest)
+        return dest
+
+    if target == 'web':
+        for resource in ['index.html', 'host.js', 'style.css', 'worker.js']:
+            install(ROOT / 'web' / resource, out / resource)
+        install(folder / (name.replace('-', '_') + '.wasm'), out / 'app.wasm')
+    else:
+        filename = name + ('.exe' if target == 'windows' else '')
+        destination = out / filename
+        if target == 'macos':
+            contents = out / (name.title() + '.app') / 'Contents'
+            destination = contents / 'MacOS' / filename
+            contents.mkdir(parents=True, exist_ok=True)
+            info = contents / 'Info.plist'
+            info.write_bytes(plistlib.dumps(dict(CFBundleExecutable=filename,
+                CFBundleIdentifier='dev.floegence.examples.' + name, CFBundleName=name,
+                CFBundlePackageType='APPL', CFBundleVersion='1', NSHighResolutionCapable=True)))
+            assets.append(info)
+        binary = install(folder / filename, destination)
+    inventory = {str(p.relative_to(out)): hashlib.sha256(p.read_bytes()).hexdigest() for p in assets}
+    (out / 'manifest.json').write_text(json.dumps(dict(app=name, target=target, profile=profile,
+        fonts='system', sha256=inventory), indent=2) + '\n')
+    print(out, flush=True)
+    if args.action == 'dev':
+        if target == 'web':
+            class Assets(http.server.SimpleHTTPRequestHandler):
+                def send_head(self):
+                    name = urlsplit(self.path).path
+                    name = 'index.html' if name == '/' else name[1:]
+                    if name not in inventory or (out / name).is_symlink():
+                        self.send_error(404)
+                        return None
+                    self.path = '/' + name
+                    return super().send_head()
+
+                def translate_path(self, path):
+                    return str(out / path[1:])
+
+            with http.server.ThreadingHTTPServer(('127.0.0.1', 0), Assets) as server:
+                print(f'http://127.0.0.1:{server.server_port}', flush=True)
+                server.serve_forever()
+        else:
+            subprocess.run([binary], check=True)
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    actions = cli.add_subparsers(dest='action', required=True)
+    actions.add_parser('new').add_argument('app')
+    for verb in ('build', 'dev'):
+        action = actions.add_parser(verb)
+        action.add_argument('app')
+        action.add_argument('--target', choices=('macos', 'windows', 'linux', 'web'), required=True)
+        action.add_argument('--release', action='store_true')
+        action.add_argument('--output', type=Path)
+        action.add_argument('--target-dir', type=Path)
+    args = cli.parse_args()
+    if not re.fullmatch('[a-z][a-z0-9-]*', args.app):
+        cli.error('invalid application name')
+    if args.action == 'new':
+        create(args.app)
+    else:
+        build(args, cli)
+
+
+if __name__ == '__main__':
+    main()

@@ -121,6 +121,9 @@ impl<A> Default for Hover<A> {
     }
 }
 impl<A: Eq> Hover<A> {
+    pub fn target(&self) -> Option<&A> {
+        self.current.as_ref().map(|(key, _)| key)
+    }
     pub fn amount(&self, key: &A) -> f32 {
         self.current
             .iter()
