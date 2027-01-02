@@ -1,7 +1,10 @@
 //! Platform-independent, logical-pixel primitives for virtualized reading surfaces.
 #![forbid(unsafe_code)]
+mod artwork;
+mod grid;
 mod paint;
-pub use paint::{Canvas, Font, Label};
+pub use grid::{FileGrid, FileIcon};
+pub use paint::{Canvas, Font, Icon, Label};
 
 /// A fixed-line viewport. Preserve subpixel input until placement, including at 2x.
 #[derive(Clone, Debug)]

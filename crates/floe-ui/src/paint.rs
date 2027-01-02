@@ -83,6 +83,43 @@ fn over(pixel: &mut [u8], c: [u8; 4], opacity: u32) {
     }
     pixel[3] = 255;
 }
+/// A rasterized, trusted application icon. Never pass user-provided markup.
+pub struct Icon(tiny_skia::Pixmap);
+impl Icon {
+    pub fn from_svg(svg: &[u8], size: u32, scale: u32) -> Option<Self> {
+        if !(1..=3).contains(&scale) || !(1..=256).contains(&size) {
+            return None;
+        }
+        let tree = resvg::usvg::Tree::from_data(svg, &Default::default()).ok()?;
+        let side = size * scale;
+        let mut map = tiny_skia::Pixmap::new(side, side)?;
+        let s = side as f32 / tree.size().width().max(tree.size().height());
+        resvg::render(
+            &tree,
+            tiny_skia::Transform::from_scale(s, s),
+            &mut map.as_mut(),
+        );
+        Some(Self(map))
+    }
+    /// Clip the icon to an independently scrolling region, in logical coordinates.
+    pub fn paint(&self, c: &mut Canvas, x: i32, y: i32, clip: [i32; 4]) {
+        let [l, t, r, b] = c.clip(clip.map(|v| v.clamp(-65536, 65536) as f32));
+        let x = (x.clamp(-65536, 65536) as f32 * c.scale) as i32;
+        let y = (y.clamp(-65536, 65536) as f32 * c.scale) as i32;
+        let n = self.0.width() as i32;
+        for j in t.max(y)..b.min(y + n) {
+            for i in l.max(x)..r.min(x + n) {
+                let p = self.0.pixels()[((j - y) * n + i - x) as usize].demultiply();
+                let k = ((j * c.w + i) * 4) as usize;
+                over(
+                    &mut c.buf[k..k + 4],
+                    [p.red(), p.green(), p.blue(), p.alpha()],
+                    255,
+                );
+            }
+        }
+    }
+}
 /// Opaque RGBA8 surface. Rectangles are [left, top, width, height] in logical pixels.
 pub struct Canvas {
     buf: Vec<u8>,
@@ -217,6 +254,20 @@ impl<'a> Font<'a> {
             cache: HashMap::new(),
             bytes: 0,
         })
+    }
+    /// Logical advance, using the same shape, weight and input limits as draw.
+    pub fn measure(&self, text: &str, size: u8, bold: bool) -> f32 {
+        let face = &self.faces[bold as usize];
+        let mut buf = UnicodeBuffer::new();
+        buf.push_str(&text[..text.floor_char_boundary(16384.min(text.len()))]);
+        buf.guess_segment_properties();
+        rustybuzz::shape(face, &[], buf)
+            .glyph_positions()
+            .iter()
+            .map(|p| p.x_advance as f32)
+            .sum::<f32>()
+            * f32::from(size.min(96))
+            / face.units_per_em() as f32
     }
     pub fn draw(&mut self, canvas: &mut Canvas, label: Label<'_>) {
         let Label {
