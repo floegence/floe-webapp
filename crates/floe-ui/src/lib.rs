@@ -1,7 +1,11 @@
 //! Platform-independent, logical-pixel primitives for virtualized reading surfaces.
 #![forbid(unsafe_code)]
 mod artwork;
+mod controls;
 mod grid;
+mod interaction;
+pub use controls::{Control, Grid, Interaction, Palette, mix};
+pub use interaction::{BASE_MS, FAST_MS, HitMap, Hover, Motion, ease_out};
 mod paint;
 pub use grid::{FileGrid, FileIcon};
 pub use paint::{Canvas, Font, Icon, Label};
