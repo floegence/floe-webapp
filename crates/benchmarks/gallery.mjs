@@ -79,6 +79,7 @@ try {
         (x) => document.querySelector('[role=separator]').getBoundingClientRect().x === x,
         b.x + 60
       );
+      assert.equal(await page.evaluate(() => getSelection().isCollapsed), true);
       await key('ArrowLeft');
       await page.waitForFunction(
         (x) => document.querySelector('[role=separator]').getBoundingClientRect().x === x,

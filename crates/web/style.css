@@ -18,6 +18,7 @@ canvas,
 main {
   position: absolute;
   inset: 0;
+  -webkit-user-select: none;
   user-select: none;
 }
 main > *,
@@ -46,6 +47,7 @@ main > *,
 input {
   box-sizing: border-box;
   font: inherit;
+  -webkit-user-select: text;
   user-select: text;
   border-radius: 0;
   appearance: none;
