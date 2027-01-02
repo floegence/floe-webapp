@@ -149,6 +149,8 @@ The packages are independently consumable:
 
 ## Documentation
 
+The [floe-ui Rust crate](crates/floe-ui/) provides standalone viewport and text rendering primitives for native and WebAssembly reading surfaces.
+
 | Goal                                                                | Guide                                                        |
 | ------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Build and run the first app                                         | [Getting started](docs/getting-started.md)                   |
