@@ -23,7 +23,13 @@ try {
   for (const [name, engine] of Object.entries(
     process.argv.includes('--all') ? { chromium, webkit, firefox } : { chromium }
   )) {
-    browser = await engine.launch({ headless: true });
+    browser = await engine.launch({
+      headless: true,
+      // Keep the loopback fixture direct when Firefox inherits a system proxy.
+      ...(name === 'firefox'
+        ? { firefoxUserPrefs: { 'network.proxy.allow_hijacking_localhost': false } }
+        : {}),
+    });
     for (const width of [390, 1280])
       for (const reducedMotion of ['no-preference', 'reduce']) {
         const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion });

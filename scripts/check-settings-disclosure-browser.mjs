@@ -33,7 +33,13 @@ render(() => <App />, document.getElementById('root'));
     optimizeDeps: { entries: [resolve(fixture, 'index.html')] }, server: { host: '127.0.0.1', port: 0, watch: null } });
   await server.listen();
   for (const [name, engine] of Object.entries(process.argv.includes('--all') ? { chromium, firefox, webkit } : { chromium })) {
-    browser = await engine.launch({ headless: true });
+    browser = await engine.launch({
+      headless: true,
+      // Keep the loopback fixture direct when Firefox inherits a system proxy.
+      ...(name === 'firefox'
+        ? { firefoxUserPrefs: { 'network.proxy.allow_hijacking_localhost': false } }
+        : {}),
+    });
     for (const width of [320, 1280]) for (const reducedMotion of ['no-preference', 'reduce']) {
       const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion });
       const errors = [];
