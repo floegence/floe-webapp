@@ -104,6 +104,7 @@ try {
     const first = Date.now() - t;
     assert.ok((await page.getByRole('option').count()) < 40);
     const item = id('events#1');
+    const eventBox = await item.boundingBox();
     await item.click();
     await waitText('summary', 'Selected event 2');
     assert.equal(await selected('events#1'), 'true');
@@ -111,6 +112,17 @@ try {
     await id('events#99999').waitFor();
     await key('Enter');
     await waitText('summary', 'Selected event 100000');
+    // Keyboard navigation changes the selection. The stationary pointer
+    // remains over a different virtual row, just as in the desktop replay.
+    await page.waitForFunction(({ x, y, width, height }) => {
+      const id = document.elementFromPoint(x + width / 2, y + height / 2)?.dataset.id;
+      return (
+        id?.startsWith('events#') &&
+        id !== 'events#99999' &&
+        document.activeElement.dataset.id === 'events' &&
+        document.querySelector('main').dataset.hovered === id
+      );
+    }, eventBox);
     await shot('end');
     await key('Home');
     await id('events#0').waitFor();

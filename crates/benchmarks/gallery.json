@@ -9,6 +9,7 @@
   { "click": "query" },
   { "input": "没有" },
   { "has": "reset" },
+  "check_pointer",
   { "shot": "empty" },
   { "click": "reset" },
   { "text": "12 collections" },
@@ -33,10 +34,13 @@
   { "has": "events#99999" },
   { "key": "enter" },
   { "text": "Selected event 100000" },
+  "check_pointer",
   { "shot": "end" },
   { "key": "home" },
   { "wheel": "events#1" },
   { "shot": "scroll" },
+  "leave",
+  "check_pointer",
   { "click": "nav.library" },
   { "has": "query" }
 ]

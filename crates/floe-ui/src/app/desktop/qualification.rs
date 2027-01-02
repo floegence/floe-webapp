@@ -12,6 +12,8 @@ enum Step {
     Text(String),
     Drag(String, f32, f32),
     Wheel(String),
+    CheckPointer,
+    Leave,
     Shot(String),
 }
 pub(super) fn replay<A: Application>(script: PathBuf) {
@@ -30,6 +32,7 @@ pub(super) fn replay<A: Application>(script: PathBuf) {
     let entity = app.read(|cx| window.entity(cx).unwrap());
     let win = window.into();
     let mods = Modifiers::default();
+    let mut pointer = None;
     for step in steps {
         app.run_until_parked();
         app.update_window(win, |_, w, cx| {
@@ -52,6 +55,7 @@ pub(super) fn replay<A: Application>(script: PathBuf) {
         match step {
             Step::Click(id) => {
                 let p = center(&id);
+                pointer = Some(p);
                 app.simulate_mouse_move(win, p, None, mods);
                 app.simulate_click(win, p, mods);
             }
@@ -78,6 +82,7 @@ pub(super) fn replay<A: Application>(script: PathBuf) {
                 app.simulate_mouse_down(win, p, MouseButton::Left, mods);
                 app.simulate_mouse_move(win, end, MouseButton::Left, mods);
                 app.simulate_mouse_up(win, end, MouseButton::Left, mods);
+                pointer = Some(end);
                 let next = app.read(|cx| entity.read(cx).runtime.frame());
                 assert_eq!(
                     bounds(next.nodes.iter().find(|n| n.id == id).unwrap().rect)
@@ -88,6 +93,7 @@ pub(super) fn replay<A: Application>(script: PathBuf) {
             }
             Step::Wheel(id) => {
                 let p = center(&id);
+                pointer = Some(p);
                 app.simulate_mouse_move(win, p, None, mods);
                 app.simulate_event(
                     win,
@@ -101,6 +107,24 @@ pub(super) fn replay<A: Application>(script: PathBuf) {
                 let under_pointer = hit(&next, p);
                 assert_ne!(under_pointer, id);
                 assert_eq!(next.hovered.as_deref(), Some(under_pointer.as_str()));
+            }
+            Step::CheckPointer => {
+                let under = pointer.map(|p| {
+                    f.hit(p.x.into(), p.y.into())
+                        .expect("pointer must remain above a visible control")
+                });
+                assert_eq!(f.hovered.as_deref(), under.map(|n| n.id.as_str()));
+            }
+            Step::Leave => {
+                pointer = None;
+                app.simulate_event(
+                    win,
+                    MouseExitEvent {
+                        position: point(px(-1.), px(-1.)),
+                        pressed_button: None,
+                        modifiers: mods,
+                    },
+                );
             }
             Step::Shot(name) => {
                 assert!(name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'));

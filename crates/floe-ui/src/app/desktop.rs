@@ -333,6 +333,9 @@ impl<A: Application> Render for Host<A> {
                     cx,
                 );
             }))
+            // The host covers the entire viewport. Keyboard navigation changes
+            // focus, but only a real pointer exit should clear its coordinates.
+            .hover_listener_mode(HoverListenerMode::InputModalityIndependent)
             .on_hover(cx.listener(|s, over: &bool, _, cx| {
                 if !over {
                     s.send(Event::Hover { point: None }, cx);
